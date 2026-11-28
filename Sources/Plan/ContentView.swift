@@ -2,8 +2,8 @@ import SwiftUI
 import AppKit
 
 // Koyu zemin, yarı saydam siyah yuvarlak düğmeler.
-// Üst çubuk: [OCR] [arama kutusu] [Kalem → Notlarım] [Paylaş]
-// Çubuğu basılı tutup sağa çekersen sağa gizlenir (yalnızca OCR simgesi görünür); o bölümü sola çekersen tamamı açılır.
+// Üst çubuk: [Paylaş] [arama kutusu] [Kalem → Notlarım]
+// Çubuğu basılı tutup sağa çekersen sağa gizlenir (yalnızca sol ucu görünür); o bölümü sola çekersen tamamı açılır.
 private let panelBG = Color(white: 0.13)
 private let idleBG = Color.black.opacity(0.45)
 private let dim = Color.white.opacity(0.67)
@@ -13,6 +13,13 @@ private let onSize: CGFloat = 30
 
 /// Arama çubuğunun (ve paylaşım açıkken cihaz satırının) yüksekliği: sağdaki düğme simgeleriyle (circle varsayılanı) aynı.
 private let barH: CGFloat = 36
+
+/// Arama kutusunun genişliği (eski genişliğin yarısı: 224 → 112).
+private let searchW: CGFloat = 112
+
+/// Panel genişliği: normalde arama kutusu küçük olduğu için dar; paylaşım açıkken cihaz listesi için eski genişlik.
+private let panelW: CGFloat = 218
+private let panelWSharing: CGFloat = 330
 
 private func circle(_ system: String, size: CGFloat = 36) -> some View {
     Image(systemName: system).font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
@@ -28,21 +35,13 @@ struct ContentView: View {
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-    /// Arama kutusunun ipucu: bugünün tarihi, örn. "Cuma 15 Kasım"
-    private var todayLabel: String {
-        let f = DateFormatter()
-        f.locale = Locale(identifier: "tr_TR")
-        f.dateFormat = "EEEE d MMMM"
-        return f.string(from: Date())
-    }
-
     var body: some View {
         VStack(spacing: 6) {
             if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(dim) }
             bar
         }
         .padding(12)
-        .frame(width: 330)
+        .frame(width: qs.running ? panelWSharing : panelW)
         .background(panelBG)
         .preferredColorScheme(.dark)
         .onAppear { focused = true }
@@ -55,30 +54,26 @@ struct ContentView: View {
         // Paylaşım açıkken arama kutusu kaybolur; yerine cihaza gönderme seçenekleri gelir (düğmeler en alt satırda hizalı; liste yukarı doğru uzar).
         let rowH: CGFloat? = qs.running ? barH : nil
         return HStack(alignment: qs.running ? .bottom : .center, spacing: 8) {
-            // OCR: ekrandan alan seç, içindeki yazıyı okuyup panoya kopyala
-            Button { ScreenOCR.run() } label: { circle("text.viewfinder") }
-                .buttonStyle(.plain).help(L("Ekrandan yazı kopyala (OCR)", "Copy text from screen (OCR)"))
+            // Hızlı Paylaş: dokun = aç/kapat. Açıkken ikon açık mavi "ON" olur. (Basılı tutarak klasör açma kaldırıldı.)
+            shareButton
+                .contentShape(Circle())
+                .onTapGesture { qs.toggle() }
+                .help("Hızlı Paylaş: dokun aç/kapat")
                 .frame(height: rowH)
 
             if qs.running {
                 devicesList
             } else {
-                TextField("", text: $text, prompt: Text(todayLabel).foregroundColor(dim))
+                TextField("", text: $text)
                     .textFieldStyle(.plain).font(.system(size: 16)).foregroundStyle(.white)
                     .lineLimit(1).focused($focused).onSubmit(submit)
-                    .padding(.horizontal, 14).frame(height: barH)
+                    .padding(.horizontal, 14).frame(width: searchW, height: barH)
                     .background(Capsule().fill(idleBG))
             }
 
             // Kalem: Notlarım (notlar ve linkler) penceresini açar; ayrı uygulama değil, bu uygulamanın parçası
             Button { notesButton() } label: { circle("square.and.pencil") }
                 .buttonStyle(.plain).help(L("Notlarım (aç/kapat) · yazı varsa Notlarım'da ara", "My Notes (open/close) · searches notes if text is typed"))
-                .frame(height: rowH)
-            // Hızlı Paylaş: dokun = aç/kapat. Açıkken ikon açık mavi "ON" olur. (Basılı tutarak klasör açma kaldırıldı.)
-            shareButton
-                .contentShape(Circle())
-                .onTapGesture { qs.toggle() }
-                .help("Hızlı Paylaş: dokun aç/kapat")
                 .frame(height: rowH)
         }
     }

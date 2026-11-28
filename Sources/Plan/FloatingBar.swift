@@ -81,9 +81,9 @@ final class FloatingBar {
     private let margin: CGFloat = 0          // köşeye tam yapışık (boşluk istersen 4-8 yap)
     private let overDock = true             // true: Dock'un üstüne biner, ekranın gerçek sağ-alt köşesine yapışır; false: Dock'un üstünde durur
 
-    /// Sağa gizlenmiş mi? Gizliyken panelin yalnızca sol ucu (OCR simgesi) ekranda kalır.
+    /// Sağa gizlenmiş mi? Gizliyken panelin yalnızca sol ucu ekranda kalır.
     private var collapsed = false
-    private let peek: CGFloat = 60            // gizliyken ekranda kalan genişlik: iç boşluk + OCR simgesi + pay
+    private let peek: CGFloat = 60            // gizliyken ekranda kalan genişlik: iç boşluk + pay
 
     var isShown: Bool { panel?.isVisible == true }
 

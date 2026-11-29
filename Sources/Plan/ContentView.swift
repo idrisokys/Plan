@@ -3,7 +3,6 @@ import AppKit
 
 // Koyu zemin, yarı saydam siyah yuvarlak düğmeler.
 // Üst çubuk: [Paylaş] [arama kutusu] [Kalem → Notlarım]
-// Çubuğu basılı tutup sağa çekersen sağa gizlenir (yalnızca sol ucu görünür); o bölümü sola çekersen tamamı açılır.
 private let panelBG = Color.black          // her şey siyah: düğme/çubuk arkasında yuvarlak yok
 private let dim = Color.white.opacity(0.67)
 

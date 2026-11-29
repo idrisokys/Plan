@@ -4,27 +4,34 @@ import AppKit
 // Koyu zemin, yarı saydam siyah yuvarlak düğmeler.
 // Üst çubuk: [Paylaş] [arama kutusu] [Kalem → Notlarım]
 // Çubuğu basılı tutup sağa çekersen sağa gizlenir (yalnızca sol ucu görünür); o bölümü sola çekersen tamamı açılır.
-private let panelBG = Color(white: 0.13)
-private let idleBG = Color.black.opacity(0.45)
+private let panelBG = Color.black          // her şey siyah: düğme/çubuk arkasında yuvarlak yok
 private let dim = Color.white.opacity(0.67)
 
 /// Paylaş / ON simgesinin ve altındaki ⇄ simgesinin çapı (aynı hizada dururlar).
 private let onSize: CGFloat = 30
 
+/// Panel iç boşluğu ve öğeler arası boşluk (genişliği azaltmak için küçük).
+private let pad: CGFloat = 6
+private let gap: CGFloat = 4
+
+/// Kalem düğmesinin çapı.
+private let penSize: CGFloat = 30
+
 /// Arama çubuğunun (ve paylaşım açıkken cihaz satırının) yüksekliği: sağdaki düğme simgeleriyle (circle varsayılanı) aynı.
 private let barH: CGFloat = 36
 
-/// Arama kutusunun genişliği (eski genişliğin yarısı: 224 → 112).
-private let searchW: CGFloat = 112
+/// Arama kutusunun genişliği (%50 küçültüldü: 112 → 56).
+/// Paylaşım açıkken görünen cihaz çubuğu da AYNI sabiti kullanır; ikisi hep eşit kalır.
+private let searchW: CGFloat = 56
 
-/// Panel genişliği: normalde arama kutusu küçük olduğu için dar; paylaşım açıkken cihaz listesi için eski genişlik.
-private let panelW: CGFloat = 218
-private let panelWSharing: CGFloat = 330
+/// Panel genişliği: iç boşluklar + Paylaş/ON düğmesi + boşluk + çubuk + boşluk + kalem düğmesi.
+/// Arama ve paylaşım durumunda çubuk aynı genişlikte olduğu için panel de aynı genişlikte kalır.
+private let panelW: CGFloat = 2 * pad + onSize + gap + searchW + gap + penSize
+private let panelWSharing: CGFloat = panelW
 
 private func circle(_ system: String, size: CGFloat = 36) -> some View {
     Image(systemName: system).font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
         .frame(width: size, height: size)
-        .background(Circle().fill(idleBG))
 }
 
 struct ContentView: View {
@@ -40,7 +47,7 @@ struct ContentView: View {
             if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(dim) }
             bar
         }
-        .padding(12)
+        .padding(pad)
         .frame(width: qs.running ? panelWSharing : panelW)
         .background(panelBG)
         .preferredColorScheme(.dark)
@@ -53,7 +60,7 @@ struct ContentView: View {
     private var bar: some View {
         // Paylaşım açıkken arama kutusu kaybolur; yerine cihaza gönderme seçenekleri gelir (düğmeler en alt satırda hizalı; liste yukarı doğru uzar).
         let rowH: CGFloat? = qs.running ? barH : nil
-        return HStack(alignment: qs.running ? .bottom : .center, spacing: 8) {
+        return HStack(alignment: qs.running ? .bottom : .center, spacing: gap) {
             // Hızlı Paylaş: dokun = aç/kapat. Açıkken ikon açık mavi "ON" olur. (Basılı tutarak klasör açma kaldırıldı.)
             shareButton
                 .contentShape(Circle())
@@ -67,12 +74,11 @@ struct ContentView: View {
                 TextField("", text: $text)
                     .textFieldStyle(.plain).font(.system(size: 16)).foregroundStyle(.white)
                     .lineLimit(1).focused($focused).onSubmit(submit)
-                    .padding(.horizontal, 14).frame(width: searchW, height: barH)
-                    .background(Capsule().fill(idleBG))
+                    .padding(.horizontal, 6).frame(width: searchW, height: barH)
             }
 
             // Kalem: Notlarım (notlar ve linkler) penceresini açar; ayrı uygulama değil, bu uygulamanın parçası
-            Button { notesButton() } label: { circle("square.and.pencil") }
+            Button { notesButton() } label: { circle("square.and.pencil", size: penSize) }
                 .buttonStyle(.plain).help(L("Notlarım (aç/kapat) · yazı varsa Notlarım'da ara", "My Notes (open/close) · searches notes if text is typed"))
                 .frame(height: rowH)
         }
@@ -82,7 +88,6 @@ struct ContentView: View {
         if qs.running {
             Text("ON").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
                 .frame(width: onSize, height: onSize)
-                .background(Circle().fill(idleBG))
         } else {
             circle("antenna.radiowaves.left.and.right", size: onSize)
         }
@@ -96,14 +101,15 @@ struct ContentView: View {
             if qs.devices.isEmpty {
                 Text("Açık cihaz aranıyor…").font(.system(size: 15)).foregroundStyle(.white)
                     .lineLimit(1)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, minHeight: barH, alignment: .leading)
+                    .help("Açık cihaz aranıyor…")
             } else {
                 // Cihaz sayısı arttıkça liste yukarı uzar: ilk cihaz en altta (düğmelerle aynı satırda)
                 ForEach(Array(qs.devices.reversed())) { d in
-                    HStack(spacing: 8) {
+                    HStack(spacing: 0) {
                         Text(d.name).font(.system(size: 15)).foregroundStyle(.white).lineLimit(1)
-                        Spacer(minLength: 4)
+                        Spacer(minLength: 0)
                         if qs.sendingTo.contains(d.id) {
                             ProgressView().controlSize(.small).frame(width: 30, height: 30)
                         } else {
@@ -111,12 +117,14 @@ struct ContentView: View {
                                 .buttonStyle(.plain).help("Dosya seç ve gönder")
                         }
                     }
-                    .padding(.leading, 14).padding(.trailing, 4)
+                    .padding(.leading, 6).padding(.trailing, 0)
                     .frame(maxWidth: .infinity, minHeight: barH, alignment: .leading)
+                    .help(d.name)
                 }
             }
         }
-        .background(RoundedRectangle(cornerRadius: barH / 2).fill(idleBG))
+        .frame(width: searchW)                                   // arama kutusuyla aynı genişlik
+        .clipShape(RoundedRectangle(cornerRadius: barH / 2))     // dar çubukta içerik taşmasın
     }
 
     /// Gönderme / alma bilgisi: bildirim yok, yalnızca bilgi varken tek satır (açıklama ve simge yok).
@@ -125,7 +133,7 @@ struct ContentView: View {
             VStack(spacing: 0) {
                 Text(i.text)
                     .font(.system(size: 15)).foregroundStyle(.white).lineLimit(1).truncationMode(.middle)
-                    .padding(.horizontal, 14)
+                    .padding(.horizontal, 6)
                     .frame(maxWidth: .infinity, minHeight: barH, alignment: .leading)
                     .contentShape(Rectangle())
                     .onTapGesture { if let f = i.folder { NSWorkspace.shared.open(f) } }     // "Alındı" satırı: kayıt klasörünü aç

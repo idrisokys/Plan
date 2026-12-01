@@ -106,11 +106,7 @@ final class StatusItemController: NSObject {
             let change = NSMenuItem(title: L("Kısayolları Değiştir…", "Change Shortcuts…"),
                                     action: #selector(changeShortcut), keyEquivalent: "")
             change.target = self
-            let clip = NSMenuItem(title: L("Pano eşitleme (Hızlı Paylaş açıkken)", "Clipboard Sync (while Quick Share is on)"),
-                                  action: #selector(toggleClipboardSync), keyEquivalent: "")
-            clip.target = self
-            clip.state = ClipboardSync.enabled ? .on : .off
-            m.addItem(send); m.addItem(save); m.addItem(change); m.addItem(clip); m.addItem(.separator())
+            m.addItem(send); m.addItem(save); m.addItem(change); m.addItem(.separator())
             m.addItem(notes); m.addItem(rec); m.addItem(folder); m.addItem(.separator()); m.addItem(quit)
             item?.menu = m
             item?.button?.performClick(nil)
@@ -124,9 +120,6 @@ final class StatusItemController: NSObject {
     /// Menüden elle tetikleme (kısayollarla aynı iş).
     @objc private func saveSelectionNow() { QuickCapture.run(.save) }
     @objc private func sendSelectionNow() { QuickCapture.run(.send) }
-
-    /// Cihazlar arası pano eşitlemesini açar/kapatır (Hızlı Paylaş açıkken geçerli).
-    @objc private func toggleClipboardSync() { ClipboardSync.enabled.toggle() }
 
     /// Kısayolları değiştirme penceresi.
     @objc private func changeShortcut() { ShortcutSettings.shared.show() }

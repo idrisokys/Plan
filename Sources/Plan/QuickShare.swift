@@ -40,9 +40,6 @@ final class QuickShare: ObservableObject {
     @Published var syncing = false
 
     private var server: RustShare.Server?
-    /// Paylaşım ekranı Hızlı Paylaş'ı kendiliğinden açtıysa true: gönderim bitince yine kendiliğinden kapanır.
-    /// Anten düğmesi ya da uygulama açılışıyla açılan oturum kapanmaz (pano eşitlemesi sürsün).
-    private var autoOpened = false
     private var service: NetService?
     private var browser: NWBrowser?
 
@@ -83,12 +80,9 @@ final class QuickShare: ObservableObject {
             self.service = svc
         }
         startBrowsing()
-        ClipboardSync.shared.begin()
     }
 
     func stop() {
-        ClipboardSync.shared.end()
-        autoOpened = false
         server?.stop(); server = nil
         UserDefaults.standard.set(false, forKey: "qsOn")
         browser?.cancel(); browser = nil
@@ -103,11 +97,7 @@ final class QuickShare: ObservableObject {
     func toggle() { running ? stop() : start() }
 
     /// Paylaşım ekranı açılınca: kapalıysa kendiliğinden açar (elle "Aç"a basmaya gerek kalmaz).
-    func ensureRunning() {
-        guard !running else { return }
-        start()
-        autoOpened = server != nil
-    }
+    func ensureRunning() { if !running { start() } }
 
     /// Açık cihaz aramasını yeniden başlatır (paylaşım ekranındaki ⟳ simgesi).
     func refreshDevices() {
@@ -183,7 +173,7 @@ final class QuickShare: ObservableObject {
                 post(.sent, files.count == 1 ? "Gönderildi: \(first) → \(d.name)" : "\(okCount) dosya gönderildi → \(d.name)")
                 // Paylaşım bitince Hızlı Paylaş kendiliğinden kapanır (başka gönderim sürmüyorsa)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [self] in
-                    if sendingTo.isEmpty && autoOpened { stop() }
+                    if sendingTo.isEmpty { stop() }
                 }
             } else {
                 post(.failed, "Gönderilemedi (\(files.count - okCount) dosya) → \(d.name)")
@@ -228,7 +218,6 @@ final class QuickShare: ObservableObject {
         case .receiving(let n): post(.receiving, "Alınıyor: \(n)")
         case .received(let n, let folder): post(.received, "Alındı: \(n)", folder: folder)
         case .failed(let n): post(.failed, "Alma yarım kaldı: \(n)")
-        case .clip(let t): ClipboardSync.shared.apply(t)
         case .notesChanged:
             // Eşitleme ~/Link içeriğini değiştirdi: açık Notlarım penceresi listeyi yeniler.
             DispatchQueue.main.async { NotificationCenter.default.post(name: .notesChangedBySync, object: nil) }

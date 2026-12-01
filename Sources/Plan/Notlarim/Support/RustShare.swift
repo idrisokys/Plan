@@ -46,6 +46,7 @@ enum RustShare {
         case received(String, folder: URL)
         case failed(String)
         case notesChanged
+        case clip(String)           // karşı cihazdan pano metni geldi
     }
 
     private final class Box {
@@ -81,6 +82,7 @@ enum RustShare {
                         case 1: b.on(.receiving(s(t, tn)))
                         case 2: b.on(.received(s(t, tn), folder: URL(fileURLWithPath: s(q, qn), isDirectory: true)))
                         case 3: b.on(.failed(s(t, tn)))
+                        case 5: b.on(.clip(s(t, tn)))
                         default: b.on(.notesChanged)
                         }
                     }, ctx, &p)
@@ -125,6 +127,20 @@ enum RustShare {
             }
         }
         return Int(max(n, 0))
+    }
+
+    // MARK: Pano
+
+    /// Pano metnini `addr` (`ip:port`) adresine gönderir (`POST /c`). Engelleyicidir (arka plan kuyruğunda çağır).
+    /// Dönüş: karşı cihaz kabul ettiyse true (eski sürümler reddeder).
+    static func sendClip(_ text: String, toAddress addr: String) -> Bool {
+        let a = Array(addr.utf8), t = Array(text.utf8)
+        guard !t.isEmpty else { return false }
+        return a.withUnsafeBufferPointer { ap in
+            t.withUnsafeBufferPointer { tp in
+                plan_qs_send_clip(ap.baseAddress, ap.count, tp.baseAddress, tp.count) == 1
+            }
+        }
     }
 
     // MARK: Eşitleme

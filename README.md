@@ -27,6 +27,11 @@ Tek uygulama, iki parça:
     Kod: `Sources/Plan/QuickCapture.swift`, `ShortcutSettings.swift`.
 - Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin.
 
+- **Pano eşitleme**: Hızlı Paylaş açıkken bu Mac'te kopyalanan **metin/link** açık cihazlara gider, cihazlarda kopyalanan metin de Mac panosuna yazılır
+  (yalnızca düz metin, en çok 1 MiB). Açılışta panodaki mevcut içerik gönderilmez. Parola yöneticilerinin gizli işaretlediği panolar
+  (`org.nspasteboard.ConcealedType` vb.) ve Finder'da dosya kopyalama atlanır. Menü çubuğu simgesine sağ tık → **Pano eşitleme** ile kapatılır
+  (varsayılan: açık). Protokol: `POST /c` (`qshare_core`), kod: `Sources/Plan/ClipboardSync.swift`. Anten düğmesi ya da uygulama açılışıyla açılan
+  paylaşım gönderim bitince kapanmaz; yalnızca Paylaş penceresinin kendiliğinden açtığı oturum eskisi gibi kapanır.
 - Menü çubuğu simgesine sağ tık: **Notlarım**, **Kayıt yeri** (paylaşımla gelen dosyaların klasörünü seç), **Notlarım klasörü** (~/Link'i Finder'da aç), Çık.
 
 ## Notlarım penceresi

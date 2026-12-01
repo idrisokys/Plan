@@ -38,7 +38,7 @@ pub extern "C" fn plan_qs_set_lang(english: bool) {
 /// Alma sunucusunu başlatır; tutamaç döner (hata: null). `port` 0 ise boş port seçilir ve `out_port`'a yazılır.
 /// `link_root_len` 0 ise Notlarım eşitleme uç noktaları kapalıdır.
 /// Olay geri çağrısı farklı iş parçacıklarından çağrılır: kind 1=alınıyor(ad), 2=alındı(ad, klasör),
-/// 3=alma yarım kaldı(ad), 4=Link içeriği eşitlemeyle değişti.
+/// 3=alma yarım kaldı(ad), 4=Link içeriği eşitlemeyle değişti, 5=karşı cihazdan pano metni geldi(metin).
 #[no_mangle]
 pub unsafe extern "C" fn plan_qs_server_start(
     recv_dir: *const u8,
@@ -67,6 +67,7 @@ pub unsafe extern "C" fn plan_qs_server_start(
                     }
                     Event::Failed(n) => f(c, 3, n.as_ptr(), n.len(), none, 0),
                     Event::NotesChanged => f(c, 4, none, 0, none, 0),
+                    Event::Clip(t) => f(c, 5, t.as_ptr(), t.len(), none, 0),
                     // Android'e özgü (Wi-Fi/CPU kilidi); macOS'ta karşılığı yok
                     Event::Busy(_) => {}
                 }
@@ -150,6 +151,15 @@ pub unsafe extern "C" fn plan_qs_send_link(
         client::send_files_link(&addr, &files, root.as_deref(), pr) as i32
     }))
     .unwrap_or(-1)
+}
+
+/// Pano metnini `addr` (`ip:port`) adresindeki cihaza gönderir (`POST /c`). Dönüş: 1 gitti, 0 gitmedi (eski sürüm, ulaşılamadı,
+/// boş ya da 1 MiB'den büyük metin), panikte -1. Engelleyicidir: arka plan iş parçacığından çağrılmalıdır.
+#[no_mangle]
+pub unsafe extern "C" fn plan_qs_send_clip(addr: *const u8, addr_len: usize, text: *const u8, text_len: usize) -> i32 {
+    let addr = string(addr, addr_len);
+    let text = string(text, text_len);
+    catch_unwind(AssertUnwindSafe(|| client::send_clip(&addr, &text) as i32)).unwrap_or(-1)
 }
 
 /// Link eşitlemesi. mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre.

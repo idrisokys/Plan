@@ -279,3 +279,22 @@ pub fn send_files_link(addr: &str, files: &[PathBuf], link_root: Option<&Path>, 
     .filter(|ok| *ok)
     .count()
 }
+
+/// Pano metnini karşı cihaza gönderir (`POST /c`). Karşı cihaz `200` dönerse `true`; eski sürümler `500` döner → `false`.
+/// `MAX_CLIP`'ten büyük metin gönderilmez.
+pub fn send_clip(addr: &str, text: &str) -> bool {
+    if text.is_empty() || text.len() > MAX_CLIP {
+        return false;
+    }
+    (|| -> Result<bool> {
+        let mut c = Conn::connect(addr)?;
+        let head = format!(
+            "POST /c HTTP/1.1\r\nHost: qs\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            text.len()
+        );
+        c.send(head.as_bytes())?;
+        c.send(text.as_bytes())?;
+        Ok(c.read_head()?.status() == 200)
+    })()
+    .unwrap_or(false)
+}

@@ -98,7 +98,7 @@ private let hotKeyHandler: EventHandlerUPP = { _, event, _ in
 }
 
 /// İki küresel kısayol:
-///  • `.send`: seçili metin / link / dosyalar açık cihazlara gönderilir (metin ve link, Notlarım kayıt biçimine çevrilerek).
+///  • `.send`: seçili dosyalar açık cihazlara gönderilir (metin/link gönderilmez; metin panosu paylaşım açıkken kendiliğinden gider).
 ///  • `.save`: seçili metin / link Notlarım'a eklenir.
 @MainActor
 enum QuickCapture {
@@ -114,7 +114,7 @@ enum QuickCapture {
         var detail: String {
             switch self {
             case .save: return L("Seçili metin ya da link Notlarım'a eklenir.", "Selected text or link is added to My Notes.")
-            case .send: return L("Seçili metin, link ve dosyalar açık cihazlara gönderilir.", "Selected text, links and files are sent to open devices.")
+            case .send: return L("Seçili dosyalar açık cihazlara gönderilir.", "Selected files are sent to open devices.")
             }
         }
         var defaultShortcut: Shortcut { self == .save ? .saveDefault : .sendDefault }
@@ -207,10 +207,9 @@ enum QuickCapture {
             switch (action, captured) {
             case (.send, .files(let urls)?):
                 SharePanel.shared.show(files: urls)
-            case (.send, .text(let t)?) where !t.trimmed.isEmpty:
-                // Önce Notlarım'a aynen kaydedilir (aynı kural), sonra kaydedilen dosya açık cihazlara gönderilir.
-                let files = await saveToNotes(t, announce: false)
-                if !files.isEmpty { SharePanel.shared.show(files: files) }
+            case (.send, .text?):
+                HUD.show(L("Cihazlara Gönder yalnızca dosyalar içindir; metin için “Notlarıma Kaydet”i kullanın",
+                           "Send to Devices is for files only; use “Save to My Notes” for text"))
             case (.save, .text(let t)?) where !t.trimmed.isEmpty:
                 await saveToNotes(t, announce: true)
             case (.save, .files?):

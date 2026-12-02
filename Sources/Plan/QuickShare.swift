@@ -40,10 +40,12 @@ final class QuickShare: ObservableObject {
     @Published var sendingTo = Set<String>()
     @Published var syncing = false
 
-    // Pano → telefon: Paylaş düğmesiyle açılınca Mac'te kopyalı metin/bağlantı bulunan Android cihazların da panosuna kopyalanır.
-    private var clipText: String?                   // gönderilecek pano metni (yalnızca düğmeyle açılışta dolar)
-    private var clipUntil = Date.distantPast        // bu süreden sonra yeni bulunan cihazlara gönderilmez
-    private var clipTried = Set<String>()           // metni denenmiş cihazlar (her cihaza bir kez)
+    // Pano → telefon: paylaşım açık olduğu sürece Mac'te kopyalanan her metin/bağlantı bulunan Android cihazların panosuna da kopyalanır.
+    private var clipText: String?                   // en son gönderilecek pano metni
+    private var clipTried = Set<String>()           // bu metnin denendiği cihazlar (her metin her cihaza bir kez)
+    private var clipChange = 0                      // son görülen NSPasteboard.changeCount
+    private var clipInitial = false                 // düğmeyle açılışta o an panodaki metin de gönderilir
+    private var clipTimer: Timer?
     private let clipQueue = DispatchQueue(label: "qs.clip", qos: .userInitiated)
 
     private var server: RustShare.Server?
@@ -87,13 +89,14 @@ final class QuickShare: ObservableObject {
             self.service = svc
         }
         startBrowsing()
+        DispatchQueue.main.async { self.startClipWatch() }
     }
 
     func stop() {
         server?.stop(); server = nil
         UserDefaults.standard.set(false, forKey: "qsOn")
         browser?.cancel(); browser = nil
-        clipText = nil; clipTried = []
+        DispatchQueue.main.async { self.stopClipWatch() }
         DispatchQueue.main.async {
             self.service?.stop(); self.service = nil
             self.running = false
@@ -102,39 +105,54 @@ final class QuickShare: ObservableObject {
         }
     }
 
-    /// Paylaş düğmesi: açılırken Mac panosundaki metin/bağlantı da bulunan cihazlara gönderilir.
+    /// Paylaş düğmesi: açılırken panodaki metin/bağlantı da, sonra kopyalananlar da cihazlara gönderilir.
     func toggle() {
         if running { stop(); return }
-        armClipboard()
+        clipInitial = true
         start()
     }
 
-    /// Panodaki düz metni (ya da bağlantıyı) hazırlar. Finder'dan kopyalanan dosyalar ve boş/çok büyük metin gönderilmez.
-    private func armClipboard() {
+    /// Açık kaldığı sürece panoyu izler (0,5 sn'de bir değişim sayacına bakar).
+    private func startClipWatch() {
+        guard clipTimer == nil else { return }
         clipTried = []
         clipText = nil
+        clipChange = clipInitial ? -1 : NSPasteboard.general.changeCount
+        clipInitial = false
+        clipTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.pollClipboard() }
+    }
+
+    private func stopClipWatch() {
+        clipTimer?.invalidate(); clipTimer = nil
+        clipText = nil; clipTried = []
+    }
+
+    private func pollClipboard() {
         let pb = NSPasteboard.general
+        guard pb.changeCount != clipChange else { return }
+        clipChange = pb.changeCount
+        // Finder'dan kopyalanan dosyalar ve boş/çok büyük metin gönderilmez
         if pb.types?.contains(.fileURL) == true { return }
         var t = pb.string(forType: .string)
         if t == nil, let u = NSURL(from: pb) { t = u.absoluteString }
         guard let text = t?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
-              text.utf8.count <= (1 << 20) else { return }
+              text.utf8.count <= (1 << 20), text != clipText else { return }
         clipText = text
-        clipUntil = Date().addingTimeInterval(30)
+        clipTried = []
+        sendClipboard(to: devices)
     }
 
-    /// Cihaz listesi güncellenince: metni henüz denenmemiş cihazlara bir kez gönderir (arka planda; sessiz, yalnızca başarıda bilgi satırı).
+    /// Metni henüz denenmemiş cihazlara bir kez gönderir (arka planda, sessiz).
+    /// Cihaz listesi her güncellenince de çağrılır: sonradan bulunan cihaz da en son metni alır.
     private func sendClipboard(to list: [QSDevice]) {
-        guard let text = clipText, Date() < clipUntil else { return }
+        guard let text = clipText else { return }
         let fresh = list.filter { !clipTried.contains($0.id) }
         guard !fresh.isEmpty else { return }
         fresh.forEach { clipTried.insert($0.id) }
         clipQueue.async { [self] in
             for d in fresh {
                 guard let addr = Self.resolveAddress(d.endpoint) else { continue }
-                if RustShare.sendClip(text, toAddress: addr) {
-                    post(.sent, L("Pano gönderildi → \(d.name)", "Clipboard sent → \(d.name)"))
-                }
+                _ = RustShare.sendClip(text, toAddress: addr)       // sessiz: alttaki bilgi satırına yazılmaz
             }
         }
     }

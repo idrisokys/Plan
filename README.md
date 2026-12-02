@@ -20,12 +20,11 @@ Tek uygulama, iki parça:
   - **Notlarıma Kaydet — ⌃⌥N**: seçili metin ya da link Notlarım'a eklenir. Kayıt kuralı basit: **boşluk içeren veri link değildir**
     (kısa ise not, 116 karakterden uzunsa .txt); boşluksuz ve nokta ya da `/` içeren her veri **link** olarak kaydedilir
     (`://` yoksa başına `https://` eklenir); nokta/`/` içermeyen tek kelime not olur.
-  - **Cihazlara Gönder — ⌃⌥S**: seçili **dosya/klasörler** olduğu gibi, seçili **metin/link** ise önce yukarıdaki aynı kayıt kuralıyla
-    Notlarım'a kaydedilir, sonra kaydedilen dosya (.url / .txt) açık cihazlara gönderilir (Hızlı Paylaş paneli açılır; cihaza dokununca gider).
+  - **Cihazlara Gönder — ⌃⌥S**: yalnızca seçili **dosya/klasörler** açık cihazlara gönderilir (Hızlı Paylaş paneli açılır; cihaza dokununca gider). Metin/link gönderilmez (metin için ⌃⌥N; paylaşım açıkken kopyalanan metin zaten telefonun panosuna kendiliğinden gider).
   - Seçili bir şey yoksa panodaki içerik kullanılır. Menü çubuğu simgesine **sağ tık → Kısayolları Değiştir…**: her kısayol için
     yeni tuş kombinasyonuna bas; **Sıfırla** varsayılana döner, **Kapat** o kısayolu devre dışı bırakır. Aynı menüde iki eylem de elle çalıştırılabilir.
     Kod: `Sources/Plan/QuickCapture.swift`, `ShortcutSettings.swift`.
-- Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin. Düğmeyle açarken Mac panosunda kopyalı metin/bağlantı varsa, bulunan Android cihazların panosuna da kopyalanır (`POST /c`; açıldıktan sonraki 30 sn içinde bulunan her cihaza bir kez).
+- Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin. Paylaşım açık olduğu sürece Mac’te kopyalanan her metin/bağlantı bulunan Android cihazların panosuna da kopyalanır (`POST /c`; düğmeyle açarken o anki pano da gönderilir).
 
 - Menü çubuğu simgesine sağ tık: **Notlarım**, **Kayıt yeri** (paylaşımla gelen dosyaların klasörünü seç), **Notlarım klasörü** (~/Link'i Finder'da aç), Çık.
 

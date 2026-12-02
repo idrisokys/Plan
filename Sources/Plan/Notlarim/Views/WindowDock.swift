@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import ObjectiveC
 
 /// Pencereyi her açılışta içerik alanını 350 × 650 yapar ve ekranın sağ kenarına (üste) tutturur.
 /// Pencere kullanıcı istemeden (uygulama açılışında) belirmişse kapatır; kapanınca Dock simgesini kaldırır.
@@ -15,6 +16,20 @@ struct WindowDock: NSViewRepresentable {
         let scr = NSScreen.screens.first { $0.frame.contains(mouse) } ?? w.screen ?? NSScreen.main
         guard let vf = scr?.visibleFrame else { return }
         w.setFrameTopLeftPoint(NSPoint(x: vf.maxX - w.frame.width, y: vf.maxY))
+    }
+
+    /// Pencere etkin değilken (başka uygulamadan dönüşte) ilk tıklama yalnızca pencereyi etkinleştirip yutuluyordu;
+    /// düğmeler için iki tıklama gerekiyordu. İçerik görünümü ilk tıklamayı da kabul eder.
+    @MainActor
+    private static var firstMouseDone = false
+    @MainActor
+    static func enableFirstMouse(_ w: NSWindow) {
+        guard !firstMouseDone, let cv = w.contentView else { return }
+        firstMouseDone = true
+        let cls: AnyClass = type(of: cv)
+        let sel = #selector(NSView.acceptsFirstMouse(for:))
+        let block: @convention(block) (AnyObject, NSEvent?) -> Bool = { _, _ in true }
+        class_replaceMethod(cls, sel, imp_implementationWithBlock(block), "c@:@")
     }
 
     final class DockView: NSView {
@@ -45,6 +60,7 @@ struct WindowDock: NSViewRepresentable {
                 w.contentMinSize = WindowDock.size
                 w.contentMaxSize = WindowDock.size
                 WindowDock.dock(w)
+                WindowDock.enableFirstMouse(w)
             }
         }
 

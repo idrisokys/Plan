@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Alt çubukta soldaki halka düğmesinin sağında duran simgeler. Eşitle, yenile ve tarayıcı seçimi.
+/// Alt çubukta soldaki halka düğmesinin sağında duran simgeler. Eşitle, yenile, tarayıcı seçimi ve üst klasör.
 struct BottomIcons: View {
     @EnvironmentObject var m: NotesModel
 
@@ -10,6 +10,10 @@ struct BottomIcons: View {
                 SyncButton()
                 IconBtn(MI.refresh, help: L("Yenile (⌘R)", "Refresh (⌘R)")) { m.refresh() }
                 BrowserButton()
+                IconBtn(MI.upward, help: L("Üst klasöre git", "Go to parent folder")) {
+                    m.setStack(Array(m.stack.dropLast()))
+                }
+                .disabled(m.stack.isEmpty)
             }
         }
     }

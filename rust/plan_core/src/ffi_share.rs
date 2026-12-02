@@ -152,6 +152,15 @@ pub unsafe extern "C" fn plan_qs_send_link(
     .unwrap_or(-1)
 }
 
+/// Pano metnini `addr` (`ip:port`) adresindeki cihaza gönderir (`POST /c`). Dönüş: 1 gitti, 0 gitmedi, -1 panik.
+/// Engelleyicidir: arka plan iş parçacığından çağrılmalıdır.
+#[no_mangle]
+pub unsafe extern "C" fn plan_qs_send_clip(addr: *const u8, addr_len: usize, text: *const u8, text_len: usize) -> i32 {
+    let addr = string(addr, addr_len);
+    let text = string(text, text_len);
+    catch_unwind(AssertUnwindSafe(|| client::send_clip(&addr, &text) as i32)).unwrap_or(-1)
+}
+
 /// Link eşitlemesi. mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre.
 /// peers: [ad: str][adres `ip:port`: str]… Engelleyicidir.
 /// Çıktı: [başarılı u8: 1=hatasız][gönderilen u32][alınan u32][silinen u32][cihaz u32][özet: str]

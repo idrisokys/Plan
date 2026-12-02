@@ -25,7 +25,7 @@ Tek uygulama, iki parça:
   - Seçili bir şey yoksa panodaki içerik kullanılır. Menü çubuğu simgesine **sağ tık → Kısayolları Değiştir…**: her kısayol için
     yeni tuş kombinasyonuna bas; **Sıfırla** varsayılana döner, **Kapat** o kısayolu devre dışı bırakır. Aynı menüde iki eylem de elle çalıştırılabilir.
     Kod: `Sources/Plan/QuickCapture.swift`, `ShortcutSettings.swift`.
-- Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin.
+- Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin. Düğmeyle açarken Mac panosunda kopyalı metin/bağlantı varsa, bulunan Android cihazların panosuna da kopyalanır (`POST /c`; açıldıktan sonraki 30 sn içinde bulunan her cihaza bir kez).
 
 - Menü çubuğu simgesine sağ tık: **Notlarım**, **Kayıt yeri** (paylaşımla gelen dosyaların klasörünü seç), **Notlarım klasörü** (~/Link'i Finder'da aç), Çık.
 

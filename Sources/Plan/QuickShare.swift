@@ -39,6 +39,12 @@ final class QuickShare: ObservableObject {
     @Published var sendingTo = Set<String>()
     @Published var syncing = false
 
+    // Pano → telefon: Paylaş düğmesiyle açılınca Mac'te kopyalı metin/bağlantı bulunan Android cihazların da panosuna kopyalanır.
+    private var clipText: String?                   // gönderilecek pano metni (yalnızca düğmeyle açılışta dolar)
+    private var clipUntil = Date.distantPast        // bu süreden sonra yeni bulunan cihazlara gönderilmez
+    private var clipTried = Set<String>()           // metni denenmiş cihazlar (her cihaza bir kez)
+    private let clipQueue = DispatchQueue(label: "qs.clip", qos: .userInitiated)
+
     private var server: RustShare.Server?
     private var service: NetService?
     private var browser: NWBrowser?
@@ -86,6 +92,7 @@ final class QuickShare: ObservableObject {
         server?.stop(); server = nil
         UserDefaults.standard.set(false, forKey: "qsOn")
         browser?.cancel(); browser = nil
+        clipText = nil; clipTried = []
         DispatchQueue.main.async {
             self.service?.stop(); self.service = nil
             self.running = false
@@ -94,7 +101,42 @@ final class QuickShare: ObservableObject {
         }
     }
 
-    func toggle() { running ? stop() : start() }
+    /// Paylaş düğmesi: açılırken Mac panosundaki metin/bağlantı da bulunan cihazlara gönderilir.
+    func toggle() {
+        if running { stop(); return }
+        armClipboard()
+        start()
+    }
+
+    /// Panodaki düz metni (ya da bağlantıyı) hazırlar. Finder'dan kopyalanan dosyalar ve boş/çok büyük metin gönderilmez.
+    private func armClipboard() {
+        clipTried = []
+        clipText = nil
+        let pb = NSPasteboard.general
+        if pb.types?.contains(.fileURL) == true { return }
+        var t = pb.string(forType: .string)
+        if t == nil, let u = NSURL(from: pb) { t = u.absoluteString }
+        guard let text = t?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty,
+              text.utf8.count <= (1 << 20) else { return }
+        clipText = text
+        clipUntil = Date().addingTimeInterval(30)
+    }
+
+    /// Cihaz listesi güncellenince: metni henüz denenmemiş cihazlara bir kez gönderir (arka planda; sessiz, yalnızca başarıda bilgi satırı).
+    private func sendClipboard(to list: [QSDevice]) {
+        guard let text = clipText, Date() < clipUntil else { return }
+        let fresh = list.filter { !clipTried.contains($0.id) }
+        guard !fresh.isEmpty else { return }
+        fresh.forEach { clipTried.insert($0.id) }
+        clipQueue.async { [self] in
+            for d in fresh {
+                guard let addr = Self.resolveAddress(d.endpoint) else { continue }
+                if RustShare.sendClip(text, toAddress: addr) {
+                    post(.sent, L("Pano gönderildi → \(d.name)", "Clipboard sent → \(d.name)"))
+                }
+            }
+        }
+    }
 
     /// Paylaşım ekranı açılınca: kapalıysa kendiliğinden açar (elle "Aç"a basmaya gerek kalmaz).
     func ensureRunning() { if !running { start() } }
@@ -122,7 +164,10 @@ final class QuickShare: ObservableObject {
                 out.append(QSDevice(id: name, name: title, endpoint: r.endpoint))
             }
             out.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
-            DispatchQueue.main.async { self?.devices = out }
+            DispatchQueue.main.async {
+                self?.devices = out
+                self?.sendClipboard(to: out)
+            }
         }
         b.start(queue: .global(qos: .userInitiated))
         browser = b

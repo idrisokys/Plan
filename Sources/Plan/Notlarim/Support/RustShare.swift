@@ -127,6 +127,17 @@ enum RustShare {
         return Int(max(n, 0))
     }
 
+    /// Pano metnini `addr` (`ip:port`) adresindeki cihaza gönderir; cihaz kendi panosuna kopyalar. Engelleyicidir.
+    static func sendClip(_ text: String, toAddress addr: String) -> Bool {
+        let a = Array(addr.utf8), t = Array(text.utf8)
+        let n = a.withUnsafeBufferPointer { ap in
+            t.withUnsafeBufferPointer { tp in
+                plan_qs_send_clip(ap.baseAddress, ap.count, tp.baseAddress, tp.count)
+            }
+        }
+        return n == 1
+    }
+
     // MARK: Eşitleme
 
     struct SyncResult {

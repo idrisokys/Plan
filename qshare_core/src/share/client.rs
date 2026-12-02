@@ -103,6 +103,23 @@ impl Read for Conn {
     }
 }
 
+/// Pano metnini/bağlantısını karşı cihaza gönderir (`POST /c`, gövde UTF-8); alıcı `200` dönerse `true`.
+/// Alıcı bunu kendi panosuna kopyalar (Android). `/c` bilmeyen cihaz hata döner: `false`.
+pub fn send_clip(addr: &str, text: &str) -> bool {
+    (|| -> Result<bool> {
+        let body = text.as_bytes();
+        let mut c = Conn::connect(addr)?;
+        let head = format!(
+            "POST /c HTTP/1.1\r\nHost: qs\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            body.len()
+        );
+        c.send(head.as_bytes())?;
+        c.send(body)?;
+        Ok(c.read_head()?.status() == 200)
+    })()
+    .unwrap_or(false)
+}
+
 /// Tek dosya gönderir (`POST /u`, `X-Name`, `Content-Length`); alıcı `200` dönerse `true`.
 /// `progress(gönderilen, toplam)` her parçadan sonra çağrılır.
 pub fn send_file(addr: &str, path: &Path, progress: &mut dyn FnMut(u64, u64)) -> bool {

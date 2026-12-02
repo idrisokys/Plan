@@ -142,29 +142,32 @@ enum RustShare {
 
     struct SyncResult {
         let ok: Bool
-        let sent: Int, got: Int, deleted: Int, peers: Int
+        let sent: Int, got: Int, peers: Int
         let message: String
         let errors: [String]
     }
 
-    /// mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre. Engelleyicidir.
-    static func sync(mode: Int, linkRoot: URL?, peers: [(name: String, addr: String)]) -> SyncResult? {
+    /// `me`: bu cihazın ağda yayınlanan adı; karşıdaki cihazlarda bu adla bir klasör açılır. Engelleyicidir.
+    static func sync(me: String, linkRoot: URL?, peers: [(name: String, addr: String)]) -> SyncResult? {
+        let mb = Array(me.utf8)
         var blob = Data()
         for p in peers { appendStr(&blob, p.name); appendStr(&blob, p.addr) }
         let lr = Array((linkRoot?.path ?? "").utf8)
         var n = 0
-        let p = lr.withUnsafeBufferPointer { l in
-            blob.withUnsafeBytes { bp in
-                plan_qs_sync(UInt32(mode), l.baseAddress, l.count, bp.bindMemory(to: UInt8.self).baseAddress, bp.count, &n)
+        let p = mb.withUnsafeBufferPointer { m in
+            lr.withUnsafeBufferPointer { l in
+                blob.withUnsafeBytes { bp in
+                    plan_qs_sync(m.baseAddress, m.count, l.baseAddress, l.count, bp.bindMemory(to: UInt8.self).baseAddress, bp.count, &n)
+                }
             }
         }
         guard let bytes = take(p, n) else { return nil }
         var r = Reader(bytes)
-        guard let ok = r.u8(), let sent = r.u32(), let got = r.u32(), let del = r.u32(), let cnt = r.u32(),
+        guard let ok = r.u8(), let sent = r.u32(), let got = r.u32(), let cnt = r.u32(),
               let msg = r.str(), let ne = r.u32() else { return nil }
         var errs = [String]()
         for _ in 0..<ne { if let e = r.str() { errs.append(e) } }
-        return SyncResult(ok: ok == 1, sent: sent, got: got, deleted: del, peers: cnt, message: msg, errors: errs)
+        return SyncResult(ok: ok == 1, sent: sent, got: got, peers: cnt, message: msg, errors: errs)
     }
 
     // MARK: Güvenli yol

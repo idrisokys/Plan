@@ -60,10 +60,10 @@ int32_t plan_qs_send_link(const uint8_t *addr, size_t addr_len, const uint8_t *p
 // Pano metnini (UTF-8) addr'daki cihaza gönderir (POST /c); alıcı kendi panosuna kopyalar. Dönüş: 1 gitti, 0 gitmedi, -1 panik. Engelleyici.
 int32_t plan_qs_send_clip(const uint8_t *addr, size_t addr_len, const uint8_t *text, size_t text_len);
 
-// mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre. Engelleyici.
-// peers = [ad: str][adres: str]…   Çıktı: [hatasız u8][gönderilen u32][alınan u32][silinen u32][cihaz u32]
+// me: bu cihazın ağda yayınlanan adı (karşıda bu adla klasör açılır). Mod yok, silme yok. Engelleyici.
+// peers = [ad: str][adres: str]…   Çıktı: [hatasız u8][gönderilen u32][alınan u32][cihaz u32]
 //   [özet: str][hata sayısı u32][hata: str…]
-uint8_t *plan_qs_sync(uint32_t mode, const uint8_t *link_root, size_t link_len,
+uint8_t *plan_qs_sync(const uint8_t *me, size_t me_len, const uint8_t *link_root, size_t link_len,
                       const uint8_t *peers, size_t peers_len, size_t *out_len);
 
 // Göreli yolu root içinde güvenli yola çevirir; geçersizse NULL.

@@ -79,7 +79,7 @@ final class QuickShare: ObservableObject {
         server = s
         UserDefaults.standard.set(true, forKey: "qsOn")
         let id = Self.identity
-        let name = Host.current().localizedName ?? "Mac"
+        let name = Self.deviceName
         let port = Int32(s.port)
         DispatchQueue.main.async {
             self.running = true
@@ -247,12 +247,17 @@ final class QuickShare: ObservableObject {
 
     // MARK: Link eşitleme (Rust: sync::run)
 
-    /// Paylaşım ekranındaki ⇄ simgesi: seçilen cihazlarla ~/Link klasörünü eşitler (mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre).
-    func sync(mode: Int, with devices: [QSDevice]) {
-        guard !syncing, !devices.isEmpty else { return }
+    /// Bu Mac'in ağda yayınlanan adı; karşı cihazlarda bu adla bir klasör açılır, orada bu Mac'in .url/.txt dosyaları durur.
+    static var deviceName: String { Host.current().localizedName ?? "Mac" }
+
+    /// Paylaşım ekranındaki ⇄ simgesi: açık cihazlarla ~/Link klasörünü eşitler. Bu Mac'in dosyaları karşıda kendi adlı
+    /// klasörüne, karşıdakilerin dosyaları burada onların adlı klasörüne gider; hiçbir şey silinmez ya da taşınmaz.
+    func sync(with devices: [QSDevice]) {
+        guard !syncing else { return }
+        guard !devices.isEmpty else { post(.failed, L("Açık cihaz bulunamadı", "No open device found")); return }
         syncing = true
         post(.sending, L("Eşitleniyor…", "Syncing…"))
-        let targets = mode == 2 ? Array(devices.prefix(1)) : devices     // mod 2'de yalnızca ilk seçilen
+        let targets = devices
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             var peers: [(name: String, addr: String)] = []
             var errs: [String] = []
@@ -262,8 +267,7 @@ final class QuickShare: ObservableObject {
             }
             var ok = false
             var text = errs.first ?? L("Açık cihaz bulunamadı", "No open device found")
-            // Mod 2 yıkıcıdır: ilk cihaza ulaşılamadıysa başka cihaza kaydırma
-            if !peers.isEmpty, let r = RustShare.sync(mode: mode, linkRoot: NotesStore.root, peers: peers) {
+            if !peers.isEmpty, let r = RustShare.sync(me: Self.deviceName, linkRoot: NotesStore.root, peers: peers) {
                 ok = r.ok && errs.isEmpty
                 text = errs.isEmpty ? r.message : r.message + "\n" + errs[0]
             }

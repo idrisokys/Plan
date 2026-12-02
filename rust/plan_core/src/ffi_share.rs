@@ -161,28 +161,30 @@ pub unsafe extern "C" fn plan_qs_send_clip(addr: *const u8, addr_len: usize, tex
     catch_unwind(AssertUnwindSafe(|| client::send_clip(&addr, &text) as i32)).unwrap_or(-1)
 }
 
-/// Link eşitlemesi. mode: 0 iki cihazda aynı, 1 bu cihaza göre, 2 karşıdakine göre.
-/// peers: [ad: str][adres `ip:port`: str]… Engelleyicidir.
-/// Çıktı: [başarılı u8: 1=hatasız][gönderilen u32][alınan u32][silinen u32][cihaz u32][özet: str]
+/// Link eşitlemesi (mod yok, silme yok): bu cihazın dosyaları karşıdaki `me` adlı klasöre, karşının dosyaları bizdeki onun adlı klasöre gider.
+/// me: bu cihazın ağda yayınlanan adı. peers: [ad: str][adres `ip:port`: str]… Engelleyicidir.
+/// Çıktı: [başarılı u8: 1=hatasız][gönderilen u32][alınan u32][cihaz u32][özet: str]
 ///        [hata sayısı u32][hata: str…]
 #[no_mangle]
 pub unsafe extern "C" fn plan_qs_sync(
-    mode: u32,
+    me: *const u8,
+    me_len: usize,
     link_root: *const u8,
     link_len: usize,
     peers: *const u8,
     peers_len: usize,
     out_len: *mut usize,
 ) -> *mut u8 {
+    let me = string(me, me_len);
     let root = if link_len == 0 { None } else { Some(PathBuf::from(string(link_root, link_len))) };
     let Some(list) = str_list(bytes(peers, peers_len)) else { return std::ptr::null_mut() };
     let targets: Vec<sync::Peer> = list.chunks(2).filter(|c| c.len() == 2).map(|c| sync::Peer { name: c[0].clone(), addr: c[1].clone() }).collect();
-    // macOS: yalnızca Link kapsamı (kalıcı silme, gizli klasörler atlanır)
+    // macOS: yalnızca Link kapsamı (gizli klasörler atlanır)
     let scope = root.map(sync::Scope::link);
     guard(|| {
-        let r = sync::run(mode, scope.as_ref(), &targets);
+        let r = sync::run(&me, scope.as_ref(), &targets);
         let mut out = vec![(r.error.is_none() && r.errors.is_empty()) as u8];
-        for v in [r.sent, r.got, r.deleted, r.peers] {
+        for v in [r.sent, r.got, r.peers] {
             put_u32(&mut out, v);
         }
         put_str(&mut out, &r.message());

@@ -7,12 +7,11 @@ struct QuickShareSheet: View {
     let files: [URL]
     let onClose: () -> Void
 
-    /// Hedef klasör: İndir → karşı cihazın /Download klasörü, Link → /Link klasörü
-    @State private var pickedDownload = false      // varsayılan: Link seçili
+    /// Hedef klasör sorulmaz: not dosyaları (.url / .txt) karşı cihazın Link (Notlarım) klasörüne, diğer dosyalar Download (Dosyalarım) klasörüne gider.
     @State private var searching = true
     @State private var searchToken = 0
 
-    private var toLink: Bool { linkAllowed && !pickedDownload }
+    private var toLink: Bool { linkAllowed }
 
     /// Link klasörüne yalnızca not dosyaları (.url / .txt) gider.
     private var linkAllowed: Bool {
@@ -27,13 +26,6 @@ struct QuickShareSheet: View {
                 Spacer()
                 IconBtn(MI.refresh, help: L("Cihazları yenile", "Refresh devices")) { refresh() }
             }
-            HStack(spacing: 40) {
-                radio(L("İndir", "Download"), selected: !toLink) { pickedDownload = true }
-                radio("Link", selected: toLink) { if linkAllowed { pickedDownload = false } }
-                    .opacity(linkAllowed ? 1 : 0.38)
-                Spacer()
-            }
-            .padding(.vertical, 2)
             if qs.devices.isEmpty {
                 if searching {
                     HStack(spacing: 12) {

@@ -26,7 +26,7 @@ Tek uygulama, iki parça:
     Kod: `Sources/Plan/QuickCapture.swift`, `ShortcutSettings.swift`.
 - Hızlı Paylaş (Android'deki aynı protokol): soldaki anten düğmesi = ağdan dosya almayı aç/kapat (açıkken açık mavi "ON"). Paylaşım ekranındaki "Alındı" satırına tıklayınca dosyanın kaydedildiği klasör açılır. Paylaşım açıkken altta açık cihazlar listelenir; klasör simgesiyle dosya gönderirsin. Paylaşım açık olduğu sürece Mac’te kopyalanan her metin/bağlantı bulunan Android cihazların panosuna da kopyalanır (`POST /c`; düğmeyle açarken o anki pano da gönderilir).
 
-- Menü çubuğu simgesine sağ tık: **Notlarım**, **Kayıt yeri** (paylaşımla gelen dosyaların klasörünü seç), **Notlarım klasörü** (~/Link'i Finder'da aç), Çık.
+- Menü çubuğu simgesine sağ tık: **Dosyalarım klasörü** (paylaşımla gelen dosyaların klasörünü seç), **Notlarım klasörü** (notların kaydedileceği klasörü seç; seçilmezse ~/Link). Gönderirken hedef sorulmaz: not dosyaları (.url/.txt) karşı cihazın Link klasörüne, diğer dosyalar Download klasörüne gider, Çık.
 
 ## Notlarım penceresi
 

@@ -21,8 +21,12 @@ enum NotesStore {
         return fm.fileExists(atPath: p, isDirectory: &isDir) && isDir.boolValue && fm.isWritableFile(atPath: p)
     }
 
-    /// Kök klasör: her zaman ~/Link (gerekirse oluşturulur). Oluşturulamaz ya da yazılamazsa nil.
+    /// Kök klasör: kullanıcının seçtiği klasör (UserDefaults "notesDir"); seçilmemişse ya da kullanılamıyorsa ~/Link
+    /// (gerekirse oluşturulur). Hiçbiri kullanılamazsa nil.
     static var root: URL? {
+        if let c = UserDefaults.standard.string(forKey: "notesDir"), usable(c) {
+            return URL(fileURLWithPath: c, isDirectory: true)
+        }
         let d = defaultRoot
         if !usable(d.path) {
             try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)

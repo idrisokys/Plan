@@ -88,13 +88,12 @@ final class StatusItemController: NSObject {
         let e = NSApp.currentEvent
         if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true {
             let m = NSMenu()
-            let notes = NSMenuItem(title: L("Notlarım", "My Notes"), action: #selector(openNotes), keyEquivalent: "")
-            notes.target = self
-            let rec = NSMenuItem(title: L("Kayıt yeri", "Save Location"), action: #selector(chooseSaveLocation), keyEquivalent: "")
+            let rec = NSMenuItem(title: L("Dosyalarım klasörü", "My Files Folder"), action: #selector(chooseSaveLocation), keyEquivalent: "")
             rec.target = self
             rec.toolTip = QuickShare.receiveDir.path
-            let folder = NSMenuItem(title: L("Notlarım klasörü", "My Notes Folder"), action: #selector(openNotesFolder), keyEquivalent: "")
+            let folder = NSMenuItem(title: L("Notlarım klasörü", "My Notes Folder"), action: #selector(chooseNotesLocation), keyEquivalent: "")
             folder.target = self
+            folder.toolTip = NotesStore.root?.path
             let quit = NSMenuItem(title: L("Çık", "Quit"), action: #selector(quit), keyEquivalent: "")
             quit.target = self
             let send = NSMenuItem(title: QuickCapture.Action.send.title + "   " + QuickCapture.display(.send),
@@ -107,7 +106,7 @@ final class StatusItemController: NSObject {
                                     action: #selector(changeShortcut), keyEquivalent: "")
             change.target = self
             m.addItem(send); m.addItem(save); m.addItem(change); m.addItem(.separator())
-            m.addItem(notes); m.addItem(rec); m.addItem(folder); m.addItem(.separator()); m.addItem(quit)
+            m.addItem(rec); m.addItem(folder); m.addItem(.separator()); m.addItem(quit)
             item?.menu = m
             item?.button?.performClick(nil)
             item?.menu = nil
@@ -115,7 +114,6 @@ final class StatusItemController: NSObject {
             FloatingBar.shared.toggle()
         }
     }
-    @objc private func openNotes() { NotesWindow.show() }
 
     /// Menüden elle tetikleme (kısayollarla aynı iş).
     @objc private func saveSelectionNow() { QuickCapture.run(.save) }
@@ -136,9 +134,23 @@ final class StatusItemController: NSObject {
         if p.runModal() == .OK, let u = p.url { UserDefaults.standard.set(u.path, forKey: "recvDir") }
     }
 
-    /// Notlarımın kayıtlı olduğu klasörü Finder'da açar.
-    @objc private func openNotesFolder() {
-        if let r = NotesStore.root { NSWorkspace.shared.open(r) }
+    /// Notların (link / metin dosyaları) kaydedileceği klasörü seçtirir (UserDefaults "notesDir").
+    /// Seçilince liste yeni klasörden okunur; paylaşım açıksa Link eşitlemesi de yeni klasörü kullansın diye yeniden başlatılır.
+    @objc private func chooseNotesLocation() {
+        NSApp.activate(ignoringOtherApps: true)
+        let p = NSOpenPanel()
+        p.canChooseFiles = false; p.canChooseDirectories = true; p.canCreateDirectories = true
+        p.allowsMultipleSelection = false
+        p.directoryURL = NotesStore.root
+        p.prompt = L("Seç", "Choose")
+        p.message = L("Notların kaydedileceği klasörü seç", "Choose where notes are saved")
+        guard p.runModal() == .OK, let u = p.url else { return }
+        UserDefaults.standard.set(u.path, forKey: "notesDir")
+        let m = NotesModel.shared
+        m.stack = []; m.selected = []; m.searchQuery = nil
+        m.refresh()
+        let qs = QuickShare.shared
+        if qs.running { qs.stop(); qs.start() }
     }
     @objc private func quit() { NSApp.terminate(nil) }
 }

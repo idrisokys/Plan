@@ -32,7 +32,7 @@ extension NotesModel {
             if let u = u {
                 // Yerel dosya / uygulama çalıştıran şemalar açılmaz (elle yazılmış veya geri yüklenmiş .url dosyalarına karşı)
                 if let link = NotesStore.makeURL(u), !["file", "javascript"].contains(link.scheme?.lowercased() ?? ""),
-                   NSWorkspace.shared.open(link) { return }
+                   self.openLink(link) { return }
                 self.toast(L("Link açılamadı", "Couldn't open the link"))
             } else if let t = t {
                 // Kısa metin (not): önizleme açılmaz, tek tıklayınca metin doğrudan panoya kopyalanır

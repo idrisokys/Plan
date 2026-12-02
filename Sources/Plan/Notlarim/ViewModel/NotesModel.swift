@@ -40,6 +40,10 @@ final class NotesModel: ObservableObject {
             NotesWindow.window?.level = alwaysOnTop ? .floating : .normal
         }
     }
+    // Linkler hangi tarayıcıyla açılsın? Alt çubuktaki tarayıcı simgesiyle değişir; kalıcıdır.
+    @Published var linkBrowser: LinkBrowser = LinkBrowser(rawValue: UserDefaults.standard.string(forKey: "linkBrowser") ?? "") ?? .safari {
+        didSet { UserDefaults.standard.set(linkBrowser.rawValue, forKey: "linkBrowser") }
+    }
     // Tam pencerede açık .txt dosyası
     @Published var txt: Entry? = nil
     @Published var txtSaved = ""               // dosyadaki son hâl

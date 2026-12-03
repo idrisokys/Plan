@@ -4,19 +4,21 @@ import AppKit
 /// Düzenleme modunda tek öğe seçilince alt çubuk: adı değiştirme alanı (Android ile aynı yerleşim).
 struct RenameBar: View {
     @EnvironmentObject var m: NotesModel
+    /// Yazılan ad ayrı nesnede: yalnızca bu çubuk yeniden çizilir, liste etkilenmez.
+    @ObservedObject var input: InputText
     @State private var prevCount = 0
 
     var body: some View {
-        let canSave = !m.renameText.trimmed.isEmpty
+        let canSave = !input.text.trimmed.isEmpty
         VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
-                TextEditor(text: $m.renameText)
+                TextEditor(text: $input.text)
                     .font(.system(size: m.fontSize))
                     .foregroundStyle(NT.onSurface)
                     .scrollContentBackground(.hidden)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                if m.renameText.isEmpty {
+                if input.text.isEmpty {
                     Text(m.renaming?.isDir == true ? L("Klasör adı", "Folder name") : L("Ad", "Name"))
                         .font(.system(size: m.fontSize))
                         .foregroundStyle(NT.onSurfaceVariant)
@@ -25,19 +27,19 @@ struct RenameBar: View {
                         .allowsHitTesting(false)
                 }
             }
-            .frame(height: m.editorHeight(for: m.renameText))
+            .frame(height: m.editorHeight(for: input.text))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(NT.outline, lineWidth: 1))
-            .onChange(of: m.renameText) { v in
+            .onChange(of: input.text) { v in
                 // Enter doğrudan kaydeder (Shift+Enter yeni satır). Yapıştırma birden fazla karakter ekler, etkilenmez.
                 if v.hasSuffix("\n"), v.count == prevCount + 1, !NSEvent.modifierFlags.contains(.shift) {
-                    m.renameText = String(v.dropLast())
-                    prevCount = m.renameText.count
-                    if !m.renameText.trimmed.isEmpty { m.saveRename() }
+                    input.text = String(v.dropLast())
+                    prevCount = input.text.count
+                    if !input.text.trimmed.isEmpty { m.saveRename() }
                     return
                 }
                 prevCount = v.count
                 // Uzunluk sınırlanır (.url kayıtlarında 20 000; 116'yi aşan kayıt .txt olur)
-                if v.count > m.editCap { m.renameText = String(v.prefix(m.editCap)) }
+                if v.count > m.editCap { input.text = String(v.prefix(m.editCap)) }
             }
 
             HStack(spacing: 0) {

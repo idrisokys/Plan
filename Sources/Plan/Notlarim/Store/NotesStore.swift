@@ -37,14 +37,24 @@ enum NotesStore {
 
     // MARK: - Listeleme ve sıra
 
+    /// Klasör içeriği tek toplu sistem çağrısıyla okunur (öğe başına ayrı `stat` yok); sembolik bağlantılar
+    /// eskisi gibi hedefe bakılarak çözülür.
     private static func children(_ dir: URL) -> [Entry] {
         let fm = FileManager.default
-        guard let names = try? fm.contentsOfDirectory(atPath: dir.path) else { return [] }
-        return names.map { n in
-            let u = dir.appendingPathComponent(n)
-            var d: ObjCBool = false
-            fm.fileExists(atPath: u.path, isDirectory: &d)
-            return Entry(name: n, url: u, isDir: d.boolValue)
+        let keys: [URLResourceKey] = [.isDirectoryKey, .isSymbolicLinkKey]
+        guard let urls = try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: keys, options: []) else { return [] }
+        let keySet = Set(keys)
+        return urls.map { u in
+            let n = u.lastPathComponent
+            let v = try? u.resourceValues(forKeys: keySet)
+            var isDir = v?.isDirectory ?? false
+            let url = dir.appendingPathComponent(n)
+            if v?.isSymbolicLink == true {
+                var d: ObjCBool = false
+                fm.fileExists(atPath: url.path, isDirectory: &d)
+                isDir = d.boolValue
+            }
+            return Entry(name: n, url: url, isDir: isDir)
         }
     }
 

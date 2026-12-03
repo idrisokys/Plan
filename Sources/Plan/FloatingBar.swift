@@ -7,24 +7,44 @@ import AppKit
 private final class BarPanel: NSPanel {
     override var canBecomeKey: Bool { true }     // arama kutusuna yazılabilsin
     override var canBecomeMain: Bool { false }
+
+    override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask,
+                  backing: NSWindow.BackingStoreType, defer flag: Bool) {
+        super.init(contentRect: contentRect, styleMask: style, backing: backing, defer: flag)
+        // Panel yalnızca yazı alanına tıklanınca key olur (imleç ancak o zaman gelir);
+        // Paylaş / Notlarım ikonlarına ilk tıklamada doğrudan işlev çalışır.
+        becomesKeyOnlyIfNeeded = true
+    }
 }
 
 /// İçerik büyüyünce (sonuçlar, arama motoru ekleme paneli) pencere sağ alt köşe sabit kalacak şekilde yukarı/sola büyür.
 private final class FitHostingView<V: View>: NSHostingView<V> {
+    // Pencere aktif değilken gelen ilk tıklama da doğrudan ikona ulaşsın (ikinci tık gerekmesin).
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
         // macOS 13+: NSHostingView pencereyi içeriğe göre kendisi boyutlandırır ve sol-üst köşeyi sabit tutar
         // (çubuk aşağı kayar). Boyutlandırmayı yalnızca fitWindow yapsın: sağ-alt köşe sabit, yukarı büyür.
         sizingOptions = [.intrinsicContentSize]
-        DispatchQueue.main.async { [weak self] in self?.fitWindow() }
+        scheduleFit()
     }
     override func invalidateIntrinsicContentSize() {
         super.invalidateIntrinsicContentSize()
-        DispatchQueue.main.async { [weak self] in self?.fitWindow() }
+        scheduleFit()
     }
     override func layout() {
         super.layout()
-        DispatchQueue.main.async { [weak self] in self?.fitWindow() }
+        scheduleFit()
+    }
+    /// Art arda gelen yerleşim bildirimleri tek bir ana-kuyruk işine birleştirilir (gereksiz uyanma yok).
+    private var fitQueued = false
+    private func scheduleFit() {
+        guard !fitQueued else { return }
+        fitQueued = true
+        DispatchQueue.main.async { [weak self] in
+            self?.fitQueued = false
+            self?.fitWindow()
+        }
     }
     func fitWindow() {
         guard let w = window else { return }
@@ -69,8 +89,8 @@ final class FloatingBar {
         p.isOpaque = false
         p.backgroundColor = .clear
         p.hasShadow = true
-        p.level = .statusBar                      // Dock'un (seviye 20) üstünde kalsın; .floating Dock'un arkasında kalırdı
-        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        p.level = .popUpMenu                      // Dock'un ve .statusBar'ın üstünde; menüler ve çoğu pencerenin üstünde kalır
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.hidesOnDeactivate = false
         p.isReleasedWhenClosed = false
         panel = p

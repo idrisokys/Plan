@@ -17,6 +17,7 @@ BIN="$(swift build -c release --arch arm64 --show-bin-path)/Plan"
 
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/Plan"
+strip -x "$APP/Contents/MacOS/Plan"      # yerel simgeleri at: daha küçük ikili, daha hızlı yükleme
 cp Info.plist "$APP/Contents/Info.plist"
 "$PLISTBUDDY" -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$APP/Contents/Info.plist"
 "$PLISTBUDDY" -c "Set :CFBundleVersion $BUILD_NUMBER" "$APP/Contents/Info.plist"

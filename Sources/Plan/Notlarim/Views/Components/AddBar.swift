@@ -4,27 +4,29 @@ import AppKit
 /// Android'deki alt ekleme çubuğu: çerçeveli metin alanı; altta düzenleme (halka) düğmesi, ara / temizle / yapıştır.
 struct AddBar: View {
     @EnvironmentObject var m: NotesModel
+    /// Yazılan metin ayrı nesnede: yalnızca bu çubuk yeniden çizilir, liste etkilenmez.
+    @ObservedObject var input: InputText
 
     var body: some View {
-        let canAdd = !m.linkText.trimmed.isEmpty
+        let canAdd = !input.text.trimmed.isEmpty
         VStack(alignment: .leading, spacing: 4) {
             ZStack(alignment: .topLeading) {
-                TextEditor(text: $m.linkText)
+                TextEditor(text: $input.text)
                     .font(.system(size: m.fontSize))
                     .foregroundStyle(NT.onSurface)
                     .scrollContentBackground(.hidden)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .onChange(of: m.linkText) { new in
+                    .onChange(of: input.text) { new in
                         // Enter gönderir (Shift+Enter yeni satır). Yapıştırma birden fazla karakter ekler, etkilenmez.
                         if new.hasSuffix("\n"), new.count == m.prevLinkCount + 1, !NSEvent.modifierFlags.contains(.shift) {
-                            m.linkText = String(new.dropLast())
+                            input.text = String(new.dropLast())
                             m.addFromText()
                         }
-                        m.prevLinkCount = m.linkText.count
+                        m.prevLinkCount = input.text.count
                     }
             }
-            .frame(height: m.editorHeight(for: m.linkText))
+            .frame(height: m.editorHeight(for: input.text))
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(NT.outline, lineWidth: 1))
 
             HStack(spacing: 0) {
@@ -32,8 +34,8 @@ struct AddBar: View {
                 BottomIcons()
                 Spacer()
                 IconBtn(MI.paste, help: L("Yapıştır", "Paste")) { m.paste() }
-                IconBtn(MI.close, help: L("Temizle", "Clear")) { m.linkText = "" }
-                    .disabled(m.linkText.isEmpty)
+                IconBtn(MI.close, help: L("Temizle", "Clear")) { input.text = "" }
+                    .disabled(input.text.isEmpty)
                 IconBtn(MI.search, help: L("Ara", "Search")) { m.startSearch() }
                     .disabled(!canAdd)
             }

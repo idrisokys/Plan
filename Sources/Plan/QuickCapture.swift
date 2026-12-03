@@ -277,7 +277,8 @@ enum QuickCapture {
         if let s = axSelectedText(), !s.trimmed.isEmpty { return .text(s) }
 
         let pb = NSPasteboard.general
-        let snapshot = snapshotPasteboard(pb)
+        let backup = PasteboardBackup(pb)
+        defer { backup.discard() }          // geçici dosyalar her durumda silinir
         let before = pb.changeCount
 
         await waitForModifiersReleased()
@@ -290,7 +291,7 @@ enum QuickCapture {
             if pb.changeCount != before { changed = true; break }
         }
         let result = pasteboardContent(pb)
-        if changed { restorePasteboard(pb, snapshot) }
+        if changed { backup.restore(to: pb) }
         return result
         // changed == false: seçim yok; panoda zaten kopyalanmış içerik varsa o kullanıldı.
     }
@@ -338,25 +339,69 @@ enum QuickCapture {
         down?.post(tap: .cghidEventTap)
         up?.post(tap: .cghidEventTap)
     }
+}
 
-    // MARK: Pano yedeği
+// MARK: - Pano yedeği
 
-    private typealias Snapshot = [[(NSPasteboard.PasteboardType, Data)]]
+/// ⌘C yöntemi panoyu geçici olarak ezer; eski içerik burada saklanır ve sonra geri konur.
+/// Veriler bellekte tutulmaz: her tür geçici klasöre ayrı dosya olarak yazılır (aynı anda belleğe en çok tek tür girer),
+/// geri koyarken dosyalar bellek eşlemesiyle okunur. Böylece çok büyük bir görsel ya da dosya kopyalıyken bellek şişmez.
+private final class PasteboardBackup {
+    private enum Blob {
+        case file(URL)
+        case memory(Data)      // dosyaya yazılamazsa (disk dolu vb.) içerik kaybolmasın diye bellekte kalır
+    }
 
-    private static func snapshotPasteboard(_ pb: NSPasteboard) -> Snapshot {
-        (pb.pasteboardItems ?? []).map { item in
-            item.types.compactMap { t in item.data(forType: t).map { (t, $0) } }
+    private var items: [[(type: NSPasteboard.PasteboardType, blob: Blob)]] = []
+    private var dir: URL?
+
+    init(_ pb: NSPasteboard) {
+        let d = FileManager.default.temporaryDirectory
+            .appendingPathComponent("plan-pasteboard-\(UUID().uuidString)", isDirectory: true)
+        if (try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)) != nil { dir = d }
+
+        var n = 0
+        for item in pb.pasteboardItems ?? [] {
+            var pairs: [(type: NSPasteboard.PasteboardType, blob: Blob)] = []
+            for t in item.types {
+                // Her türün verisi okunur okunmaz diske yazılıp bırakılır; autoreleasepool geçici belleği hemen serbest bırakır.
+                autoreleasepool {
+                    guard let data = item.data(forType: t) else { return }
+                    if let dir {
+                        let f = dir.appendingPathComponent(String(n))
+                        n += 1
+                        if (try? data.write(to: f)) != nil { pairs.append((t, .file(f))); return }
+                    }
+                    pairs.append((t, .memory(data)))
+                }
+            }
+            items.append(pairs)
         }
     }
 
-    private static func restorePasteboard(_ pb: NSPasteboard, _ snap: Snapshot) {
+    /// Eski içeriği panoya geri koyar (yedek boşsa pano boşaltılır).
+    func restore(to pb: NSPasteboard) {
         pb.clearContents()
-        guard !snap.isEmpty else { return }
-        let items: [NSPasteboardItem] = snap.map { pairs in
+        guard !items.isEmpty else { return }
+        let restored: [NSPasteboardItem] = items.map { pairs in
             let it = NSPasteboardItem()
-            for (t, d) in pairs { it.setData(d, forType: t) }
+            for (t, blob) in pairs {
+                switch blob {
+                case .memory(let d):
+                    it.setData(d, forType: t)
+                case .file(let url):
+                    if let d = try? Data(contentsOf: url, options: .mappedIfSafe) { it.setData(d, forType: t) }
+                }
+            }
             return it
         }
-        pb.writeObjects(items)
+        pb.writeObjects(restored)
+    }
+
+    /// Geçici klasörü siler.
+    func discard() {
+        if let dir { try? FileManager.default.removeItem(at: dir) }
+        dir = nil
+        items = []
     }
 }

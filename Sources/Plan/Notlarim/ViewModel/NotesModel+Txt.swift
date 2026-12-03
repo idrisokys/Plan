@@ -5,6 +5,7 @@ extension NotesModel {
     // MARK: - Metin dosyası (.txt) tam pencere görünümü
 
     func openTxt(_ e: Entry, _ text: String) {
+        txtHay = nil
         txt = e
         txtSaved = text
         txtDraft = text
@@ -37,6 +38,11 @@ extension NotesModel {
             case "ç", "Ç": out.append("c")
             case "ğ", "Ğ": out.append("g")
             default:
+                // ASCII hızlı yolu: harf başına String üretmeden küçült
+                if u.value < 0x80 {
+                    out.append(u.value >= 65 && u.value <= 90 ? Unicode.Scalar(UInt8(u.value + 32)) : u)
+                    continue
+                }
                 let l = String(u).lowercased().unicodeScalars
                 if l.count == 1, let f = l.first, f.utf16.count == u.utf16.count { out.append(f) } else { out.append(u) }
             }
@@ -47,7 +53,8 @@ extension NotesModel {
     func txtRecompute() {
         let q = NotesModel.fk(txtQuery.trimmed)
         guard txtSearching, !q.isEmpty else { txtMatches = []; txtCur = 0; return }
-        let hay = NotesModel.fk(txtSaved) as NSString
+        let hay: NSString
+        if let h = txtHay { hay = h } else { let h = NotesModel.fk(txtSaved) as NSString; txtHay = h; hay = h }
         var out = [NSRange]()
         var from = 0
         while out.count < 5000 && from < hay.length {
@@ -79,7 +86,7 @@ extension NotesModel {
             let ok = await self.io { NotesStore.writePlain(e.url, t) }
             self.txtSaving = false
             if ok {
-                if self.txt?.key == e.key { self.txtSaved = t; self.txtEditing = false; self.txtAskDiscard = false; self.txtRecompute() }
+                if self.txt?.key == e.key { self.txtSaved = t; self.txtHay = nil; self.txtEditing = false; self.txtAskDiscard = false; self.txtRecompute() }
             } else {
                 self.toast(L("Kaydedilemedi", "Couldn't save"))
             }

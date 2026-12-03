@@ -46,17 +46,18 @@ final class QuickShare: ObservableObject {
     private var clipChange = 0                      // son görülen NSPasteboard.changeCount
     private var clipInitial = false                 // düğmeyle açılışta o an panodaki metin de gönderilir
     private var clipTimer: Timer?
-    private let clipQueue = DispatchQueue(label: "qs.clip", qos: .userInitiated)
+    private let clipQueue = DispatchQueue(label: "qs.clip", qos: .utility)
 
     private var server: RustShare.Server?
     private var service: NetService?
     private var browser: NWBrowser?
 
-    static var identity: String {
+    /// Bir kez hesaplanır (Bonjour sonuçlarında her cihaz için UserDefaults'a gidilmesin).
+    static let identity: String = {
         if let i = UserDefaults.standard.string(forKey: "qsId") { return i }
         let i = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         UserDefaults.standard.set(i, forKey: "qsId"); return i
-    }
+    }()
 
     static var receiveDir: URL {
         let d = UserDefaults.standard.string(forKey: "recvDir").map { URL(fileURLWithPath: $0, isDirectory: true) }
@@ -96,6 +97,7 @@ final class QuickShare: ObservableObject {
         server?.stop(); server = nil
         UserDefaults.standard.set(false, forKey: "qsOn")
         browser?.cancel(); browser = nil
+        Self.clearAddresses()
         DispatchQueue.main.async { self.stopClipWatch() }
         DispatchQueue.main.async {
             self.service?.stop(); self.service = nil
@@ -120,6 +122,7 @@ final class QuickShare: ObservableObject {
         clipChange = clipInitial ? -1 : NSPasteboard.general.changeCount
         clipInitial = false
         clipTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in self?.pollClipboard() }
+        clipTimer?.tolerance = 0.4          // sistem uyanmaları birleştirebilsin (pil / boşta CPU tasarrufu)
     }
 
     private func stopClipWatch() {
@@ -151,8 +154,8 @@ final class QuickShare: ObservableObject {
         fresh.forEach { clipTried.insert($0.id) }
         clipQueue.async { [self] in
             for d in fresh {
-                guard let addr = Self.resolveAddress(d.endpoint) else { continue }
-                _ = RustShare.sendClip(text, toAddress: addr)       // sessiz: alttaki bilgi satırına yazılmaz
+                guard let addr = Self.address(for: d) else { continue }
+                if !RustShare.sendClip(text, toAddress: addr) { Self.forgetAddress(d) }   // sessiz: alttaki bilgi satırına yazılmaz
             }
         }
     }
@@ -188,8 +191,30 @@ final class QuickShare: ObservableObject {
                 self?.sendClipboard(to: out)
             }
         }
-        b.start(queue: .global(qos: .userInitiated))
+        b.start(queue: .global(qos: .utility))
         browser = b
+    }
+
+    // Çözülen "ip:port" adresleri kısa süre saklanır: her pano metni / gönderim için yeni bir TCP bağlantısı
+    // açılıp kapatılmasın. Gönderim başarısız olursa kayıt silinir ve bir sonraki denemede yeniden çözülür.
+    private static let addrLock = NSLock()
+    private static var addrCache: [String: (addr: String, at: Date)] = [:]
+
+    static func address(for d: QSDevice) -> String? {
+        addrLock.lock()
+        if let c = addrCache[d.id], Date().timeIntervalSince(c.at) < 60 { addrLock.unlock(); return c.addr }
+        addrLock.unlock()
+        guard let a = resolveAddress(d.endpoint) else { return nil }
+        addrLock.lock(); addrCache[d.id] = (a, Date()); addrLock.unlock()
+        return a
+    }
+
+    static func forgetAddress(_ d: QSDevice) {
+        addrLock.lock(); addrCache[d.id] = nil; addrLock.unlock()
+    }
+
+    static func clearAddresses() {
+        addrLock.lock(); addrCache.removeAll(); addrLock.unlock()
     }
 
     /// Bonjour uç noktasını Rust'ın kullanacağı "ip:port" adresine çevirir (IPv4 tercih edilir). Engelleyici (≤ 8 sn).
@@ -228,10 +253,13 @@ final class QuickShare: ObservableObject {
             self.info = QSInfo(kind: .sending, text: files.count == 1 ? "Gönderiliyor: \(first)" : "Gönderiliyor: \(files.count) dosya → \(d.name)")
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
-            var okCount = 0
-            if let addr = Self.resolveAddress(d.endpoint) {
-                okCount = RustShare.send(files, toAddress: addr, toLink: toLink, linkRoot: NotesStore.root)
+            let linkRoot = NotesStore.root
+            func attempt() -> Int {
+                guard let addr = Self.address(for: d) else { return 0 }
+                return RustShare.send(files, toAddress: addr, toLink: toLink, linkRoot: linkRoot)
             }
+            var okCount = attempt()
+            if okCount == 0 { Self.forgetAddress(d); okCount = attempt() }     // saklanan adres eskimiş olabilir: bir kez yeniden çöz
             DispatchQueue.main.async { self.sendingTo.remove(d.id) }
             if okCount == files.count {
                 post(.sent, files.count == 1 ? "Gönderildi: \(first) → \(d.name)" : "\(okCount) dosya gönderildi → \(d.name)")
@@ -248,7 +276,8 @@ final class QuickShare: ObservableObject {
     // MARK: Link eşitleme (Rust: sync::run)
 
     /// Bu Mac'in ağda yayınlanan adı; karşı cihazlarda bu adla bir klasör açılır, orada bu Mac'in .url/.txt dosyaları durur.
-    static var deviceName: String { Host.current().localizedName ?? "Mac" }
+    /// `Host.current()` yavaştır (ağ adı sorgusu yapabilir); bir kez okunur.
+    static let deviceName: String = Host.current().localizedName ?? "Mac"
 
     /// Paylaşım ekranındaki ⇄ simgesi: açık cihazlarla ~/Link klasörünü eşitler. Bu Mac'in dosyaları karşıda kendi adlı
     /// klasörüne, karşıdakilerin dosyaları burada onların adlı klasörüne gider; hiçbir şey silinmez ya da taşınmaz.
@@ -262,7 +291,7 @@ final class QuickShare: ObservableObject {
             var peers: [(name: String, addr: String)] = []
             var errs: [String] = []
             for d in targets {
-                if let a = Self.resolveAddress(d.endpoint) { peers.append((d.name, a)) }
+                if let a = Self.address(for: d) { peers.append((d.name, a)) }
                 else { errs.append("\(d.name): " + L("bağlantı kurulamadı", "could not connect")) }
             }
             var ok = false
@@ -271,6 +300,7 @@ final class QuickShare: ObservableObject {
                 ok = r.ok && errs.isEmpty
                 text = errs.isEmpty ? r.message : r.message + "\n" + errs[0]
             }
+            if !ok { for d in targets { Self.forgetAddress(d) } }
             DispatchQueue.main.async {
                 self.syncing = false
                 NotificationCenter.default.post(name: .notesChangedBySync, object: nil)

@@ -6,6 +6,16 @@ enum PageTitle {
                                     "robot check", "are you a robot", "verifying you are human", "bir dakika", "erişim engellendi"]
     private static let userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15"
 
+    /// Çerez / disk önbelleği tutmayan geçici oturum (tek seferlik başlık indirmesi için gereksiz depolama yok).
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.timeoutIntervalForRequest = 3
+        c.waitsForConnectivity = false
+        c.httpCookieStorage = nil
+        c.urlCache = nil
+        return URLSession(configuration: c)
+    }()
+
     /// Sayfanın <title> değerini getirir (en fazla 7 sn); olmazsa nil.
     static func fetch(_ url: String) async -> String? {
         await withTaskGroup(of: String?.self) { group in
@@ -27,7 +37,7 @@ enum PageTitle {
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue("tr,en;q=0.8", forHTTPHeaderField: "Accept-Language")
         do {
-            let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+            let (bytes, resp) = try await session.bytes(for: req)
             guard let http = resp as? HTTPURLResponse, (200..<300).contains(http.statusCode) else { return nil }
             var buf = Data()
             for try await b in bytes {

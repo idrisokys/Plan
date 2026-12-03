@@ -179,6 +179,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func registerShareExtension() {
         let appex = Bundle.main.bundleURL.appendingPathComponent("Contents/PlugIns/PlanShare.appex")
         guard FileManager.default.fileExists(atPath: appex.path) else { return }
+        // Yalnızca uygulama konumu ya da sürümü değişince çalışır; her açılışta iki süreç başlatılmaz
+        // (kullanıcının Sistem Ayarları'nda kapattığı eklenti de kendiliğinden yeniden açılmaz).
+        let stamp = appex.path + "|" + ((Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "")
+        if UserDefaults.standard.string(forKey: "shareExtStamp") == stamp { return }
         DispatchQueue.global(qos: .utility).async {
             for args in [["-a", appex.path], ["-e", "use", "-i", AppInfo.shareExtensionID]] {
                 let p = Process()
@@ -187,6 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 try? p.run()
                 p.waitUntilExit()
             }
+            UserDefaults.standard.set(stamp, forKey: "shareExtStamp")
         }
     }
 

@@ -21,9 +21,9 @@ struct MainView: View {
                 }
             }
             if m.searchQuery != nil { SearchResultsView() } else { listView }
-            if m.renaming != nil { RenameBar() }
+            if m.renaming != nil { RenameBar(input: m.renameInput) }
             else if m.editMode && m.selected.count > 1 { MultiBar() }
-            else { AddBar() }
+            else { AddBar(input: m.addInput) }
         }
         .ignoresSafeArea(.container, edges: .top)
         .background(NT.bg)

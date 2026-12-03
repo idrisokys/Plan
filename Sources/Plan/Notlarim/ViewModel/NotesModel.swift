@@ -22,14 +22,19 @@ final class NotesModel: ObservableObject {
     @Published var loaded: [Entry]? = nil
     @Published var editMode = false { didSet { syncRename() } }
     @Published var selected: Set<String> = [] { didSet { syncRename() } }
-    @Published var linkText = ""
+    /// Yazı alanlarının metinleri ayrı küçük nesnelerde tutulur (bkz. InputText): yazarken `NotesModel` yayın yapmaz,
+    /// böylece liste görünümü yeniden hesaplanmaz. Eski kod `linkText` / `renameText` / `txtDraft` adlarıyla erişmeye devam eder.
+    let addInput = InputText()
+    let renameInput = InputText()
+    let txtDraftInput = InputText()
+    var linkText: String { get { addInput.text } set { addInput.text = newValue } }
     @Published var searchQuery: String? = nil
     @Published var hits: [Hit]? = nil
     @Published var sheet: Sheet? = nil
     @Published var moving: [Entry] = []
     @Published var sharing: [URL] = []         // Hızlı Paylaş ile gönderilecek dosyalar
     @Published var renaming: Entry? = nil      // düzenleme modunda tek öğe seçiliyse o öğe (adı altta değiştirilir)
-    @Published var renameText = ""
+    var renameText: String { get { renameInput.text } set { renameInput.text = newValue } }
     /// ⋮ menüsindeki "Düzenle": yalnızca o satırın adı alttaki alanda düzenlenir; seçim modu açılmaz.
     @Published var inlineRename = false
 
@@ -47,7 +52,7 @@ final class NotesModel: ObservableObject {
     // Tam pencerede açık .txt dosyası
     @Published var txt: Entry? = nil
     @Published var txtSaved = ""               // dosyadaki son hâl
-    @Published var txtDraft = ""               // düzenlenen metin
+    var txtDraft: String { get { txtDraftInput.text } set { txtDraftInput.text = newValue } }   // düzenlenen metin
     @Published var txtEditing = false
     @Published var txtAskDiscard = false
     @Published var txtSaving = false
@@ -55,6 +60,8 @@ final class NotesModel: ObservableObject {
     // .txt içinde arama (okuma görünümü)
     @Published var txtSearching = false { didSet { txtRecompute() } }
     @Published var txtQuery = "" { didSet { txtRecompute() } }
+    /// Aranan metnin sadeleştirilmiş hâli (her tuş vuruşunda yeniden hesaplanmasın); metin değişince nil yapılır.
+    var txtHay: NSString?
     @Published var txtMatches: [NSRange] = []
     @Published var txtCur = 0
     // Çöp kutusu düğmesi: onay sorusu
@@ -83,7 +90,8 @@ final class NotesModel: ObservableObject {
     /// Ekleme / ad alanı yüksekliği (Android: en az 2, en çok 8 satır). Satır sayısı yaklaşık hesaplanır.
     func editorHeight(for text: String) -> CGFloat {
         let perLine = 40
-        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+        // En çok 8 satır gösterildiği için yalnızca ilk 2000 karaktere bakmak yeter (büyük yapıştırmada her tuşta tüm metin taranmasın).
+        let lines = text.prefix(2000).split(separator: "\n", omittingEmptySubsequences: false)
             .reduce(0) { $0 + max(1, ($1.count + perLine - 1) / perLine) }
         let n = min(8, max(2, lines))
         return CGFloat(n) * fontSize * 1.25 + 20

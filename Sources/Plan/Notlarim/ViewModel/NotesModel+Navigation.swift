@@ -8,7 +8,7 @@ extension NotesModel {
         guard let dir = current else { loaded = nil; return }
         Task {
             let r = await self.io { NotesStore.list(dir) }
-            if self.current == dir { self.loaded = r }
+            if self.current == dir, self.loaded != r { self.loaded = r }     // aynıysa SwiftUI yeniden hesaplamasın
             then?()
         }
     }

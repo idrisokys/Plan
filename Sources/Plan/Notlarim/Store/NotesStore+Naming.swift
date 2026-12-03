@@ -25,7 +25,8 @@ extension NotesStore {
         var bytes = 0
         var out = String.UnicodeScalarView()
         for sc in s.unicodeScalars {
-            let n = String(sc).utf8.count
+            let v = sc.value
+            let n = v < 0x80 ? 1 : (v < 0x800 ? 2 : (v < 0x10000 ? 3 : 4))     // UTF-8 bayt sayısı (String üretmeden)
             if bytes + n > limit { break }
             bytes += n
             out.append(sc)

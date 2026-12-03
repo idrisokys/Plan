@@ -56,7 +56,7 @@ struct SVGPathShape: Shape {
     let d: String
 
     func path(in rect: CGRect) -> Path {
-        let p = SVGPathParser.parse(d)
+        let p = SVGPathParser.cached(d)
         let s = min(rect.width, rect.height) / 24
         let ox = rect.minX + (rect.width - 24 * s) / 2
         let oy = rect.minY + (rect.height - 24 * s) / 2
@@ -65,6 +65,18 @@ struct SVGPathShape: Shape {
 }
 
 enum SVGPathParser {
+    // Her satırdaki her simge her çizimde yeniden ayrıştırılıyordu; ayrıştırılmış yol bir kez saklanır.
+    private static let lock = NSLock()
+    private static var cache: [String: Path] = [:]
+
+    static func cached(_ d: String) -> Path {
+        lock.lock(); defer { lock.unlock() }
+        if let p = cache[d] { return p }
+        let p = parse(d)
+        cache[d] = p
+        return p
+    }
+
     static func parse(_ d: String) -> Path {
         var path = Path()
         let s = Array(d)

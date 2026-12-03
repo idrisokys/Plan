@@ -67,7 +67,12 @@ pub fn list(dir: &Path) -> Vec<TreeEntry> {
             continue;
         }
         let path = e.path();
-        let is_dir = std::fs::metadata(&path).map(|m| m.is_dir()).unwrap_or(false);
+        // `file_type` readdir'den gelir (ek sistem çağrısı yok); yalnızca sembolik bağlantıda hedefe bakılır.
+        let is_dir = match e.file_type() {
+            Ok(t) if t.is_symlink() => std::fs::metadata(&path).map(|m| m.is_dir()).unwrap_or(false),
+            Ok(t) => t.is_dir(),
+            Err(_) => false,
+        };
         let lower = name.to_lowercase();
         if is_dir || lower.ends_with(".url") || lower.ends_with(".txt") {
             files.push(TreeEntry { name, path: path.to_string_lossy().into_owned(), is_dir, pinned: false });

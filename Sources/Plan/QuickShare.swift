@@ -48,6 +48,14 @@ final class QuickShare: ObservableObject {
     private var clipTimer: Timer?
     private let clipQueue = DispatchQueue(label: "qs.clip", qos: .utility)
 
+    // Otomatik eşitleme: uygulama açıldıktan sonra Hızlı Paylaş ilk açıldığında, bulunan açık cihazlarla BİR kez denenir
+    // (aktarılacak bir şey varsa eşitleme onu gönderir/alır; yoksa bir şey yapmaz). Sonra yalnızca ⇄ düğmesiyle elle eşitlenir.
+    // Sonradan açılan cihaz kendisi eşitleme başlatır (karşı cihaz tek taraflı eşitlemede iki yönü de yürütür).
+    private static let autoWindow: TimeInterval = 10     // cihaz aramasının bekleneceği en uzun süre
+    private static let autoSettle: TimeInterval = 2      // ilk cihazdan sonra diğerlerine tanınan süre
+    private var autoDone = false                          // uygulama oturumunda bir kez
+    private var autoArmed = false
+
     private var server: RustShare.Server?
     private var service: NetService?
     private var browser: NWBrowser?
@@ -90,7 +98,30 @@ final class QuickShare: ObservableObject {
             self.service = svc
         }
         startBrowsing()
-        DispatchQueue.main.async { self.startClipWatch() }
+        DispatchQueue.main.async {
+            self.startClipWatch()
+            self.armAutoSync()
+        }
+    }
+
+    /// Açılıştaki tek seferlik otomatik eşitlemeyi hazırlar; süre dolunca (cihaz çıkmasa da) hakkı biter.
+    private func armAutoSync() {
+        guard !autoDone, !autoArmed else { return }
+        autoArmed = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoWindow) { [weak self] in
+            guard let self, self.autoArmed else { return }
+            self.autoArmed = false; self.autoDone = true      // cihaz bulunamadı: bir kez denendi sayılır
+        }
+    }
+
+    /// Cihaz listesi her güncellendiğinde çağrılır: ilk cihaz görününce kısa bir bekleyişle bir kez eşitler.
+    private func autoSyncIfNeeded() {
+        guard autoArmed, !autoDone, !devices.isEmpty else { return }
+        autoDone = true; autoArmed = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoSettle) { [weak self] in
+            guard let self, self.running, !self.devices.isEmpty else { return }
+            self.sync(with: self.devices, auto: true)
+        }
     }
 
     func stop() {
@@ -189,6 +220,7 @@ final class QuickShare: ObservableObject {
             DispatchQueue.main.async {
                 self?.devices = out
                 self?.sendClipboard(to: out)
+                self?.autoSyncIfNeeded()
             }
         }
         b.start(queue: .global(qos: .utility))
@@ -281,11 +313,12 @@ final class QuickShare: ObservableObject {
 
     /// Paylaşım ekranındaki ⇄ simgesi: açık cihazlarla ~/Link klasörünü eşitler. Bu Mac'in dosyaları karşıda kendi adlı
     /// klasörüne, karşıdakilerin dosyaları burada onların adlı klasörüne gider; hiçbir şey silinmez ya da taşınmaz.
-    func sync(with devices: [QSDevice]) {
+    /// `auto`: açılıştaki otomatik eşitleme; sessizdir (yalnızca aktarım ya da hata olduysa bilgi satırı yazar).
+    func sync(with devices: [QSDevice], auto: Bool = false) {
         guard !syncing else { return }
-        guard !devices.isEmpty else { post(.failed, L("Açık cihaz bulunamadı", "No open device found")); return }
+        guard !devices.isEmpty else { if !auto { post(.failed, L("Açık cihaz bulunamadı", "No open device found")) }; return }
         syncing = true
-        post(.sending, L("Eşitleniyor…", "Syncing…"))
+        if !auto { post(.sending, L("Eşitleniyor…", "Syncing…")) }
         let targets = devices
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             var peers: [(name: String, addr: String)] = []
@@ -295,8 +328,10 @@ final class QuickShare: ObservableObject {
                 else { errs.append("\(d.name): " + L("bağlantı kurulamadı", "could not connect")) }
             }
             var ok = false
+            var moved = false
             var text = errs.first ?? L("Açık cihaz bulunamadı", "No open device found")
             if !peers.isEmpty, let r = RustShare.sync(me: Self.deviceName, linkRoot: NotesStore.root, peers: peers) {
+                moved = r.sent + r.got > 0
                 ok = r.ok && errs.isEmpty
                 text = errs.isEmpty ? r.message : r.message + "\n" + errs[0]
             }
@@ -305,6 +340,7 @@ final class QuickShare: ObservableObject {
                 self.syncing = false
                 NotificationCenter.default.post(name: .notesChangedBySync, object: nil)
             }
+            if auto && ok && !moved { return }   // otomatik ve aktarılacak bir şey yoktu: sessiz
             post(ok ? .sent : .failed, text)
         }
     }

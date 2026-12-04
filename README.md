@@ -41,6 +41,7 @@ Pencere 400 × 600 açılır ve ekranın sağ kenarına tutturulur. Pencere vars
 - Araç çubuğu: en solda başlık (Notlarım ya da klasör adı), sağında klasör ekle, U, D, yenile. Menü çubuğu paneli Notlarım açıkken pencereyi kapatmasın diye sola kayar.
 - Kısa not satırına tıklamak metni panoya kopyalar; satıra uzun basmak kopyalar.
 - `.txt` içinde arama (⌘F), eşleşmeler işaretli, ▲▼ ile gezinme.
+- **Otomatik eşitleme**: uygulama açılıp Hızlı Paylaş ilk açıldığında (açılışta `qsOn` ise kendiliğinden) bulunan açık cihazlarla **bir kez** eşitlenir; aktarılacak dosya varsa gönderilir/alınır, yoksa sessiz kalır. Sonra yalnızca ⇄ ile elle. Android'de de aynı: alıcı açılınca (telefon açılışı dahil) bir kez taranıp eşitlenir. Sonradan açılan cihaz kendi eşitlemesini başlatır.
 - Eşitleme: Hızlı Paylaş açıkken cihaz listesinin üstündeki ⇄ simgesi; açılan pencerede cihazlar işaretlenir ve "Bu cihaza göre / Karşıdaki cihaza göre / İki cihazda aynı olsun" seçilir. `~/Link` içeriği (Android'deki `<ana dizin>/Link` ile) eşitlenir; silinenler kalıcı silinir (Çöp Kutusu yok); yalnızca "Bu cihaza göre" / "Karşıdaki cihaza göre" modları siler.
 - Paylaş menüsü: Safari/Paylaş menüsünde **Notlarım** (uygulamanın içindeki `PlanShare.appex` eklentisi).
 - Dosya paylaşımı: **Finder'da** dosya(lar)ı seç → Paylaş → **Notlarım**: açık cihazlar paneli açılır, cihaza dokununca dosyalar gönderilir (klasörler zip'lenir).

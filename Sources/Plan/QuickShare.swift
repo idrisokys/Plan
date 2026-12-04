@@ -48,13 +48,11 @@ final class QuickShare: ObservableObject {
     private var clipTimer: Timer?
     private let clipQueue = DispatchQueue(label: "qs.clip", qos: .utility)
 
-    // Otomatik eşitleme: uygulama açıldıktan sonra Hızlı Paylaş ilk açıldığında, bulunan açık cihazlarla BİR kez denenir
-    // (aktarılacak bir şey varsa eşitleme onu gönderir/alır; yoksa bir şey yapmaz). Sonra yalnızca ⇄ düğmesiyle elle eşitlenir.
-    // Sonradan açılan cihaz kendisi eşitleme başlatır (karşı cihaz tek taraflı eşitlemede iki yönü de yürütür).
-    private static let autoWindow: TimeInterval = 10     // cihaz aramasının bekleneceği en uzun süre
-    private static let autoSettle: TimeInterval = 2      // ilk cihazdan sonra diğerlerine tanınan süre
-    private var autoDone = false                          // uygulama oturumunda bir kez
-    private var autoArmed = false
+    // Otomatik eşitleme KURALI: Hızlı Paylaş açık olduğu sürece cihaz taraması sürer; taramada görünen her cihazla
+    // (açılışta bulunanlar ve sonradan açılanlar) kısa bir bekleyişten sonra bir kez eşitlenir. Cihaz kaybolup yeniden
+    // görünürse yeniden eşitlenir. Eşitleme yalnızca yeni/değişen dosyaları gönderir/alır; fark yoksa sessiz kalır.
+    private var autoSynced = Set<String>()      // bu görünüşte eşitlenmiş cihaz kimlikleri
+    private var autoPending = false
 
     private var server: RustShare.Server?
     private var service: NetService?
@@ -98,30 +96,25 @@ final class QuickShare: ObservableObject {
             self.service = svc
         }
         startBrowsing()
-        DispatchQueue.main.async {
-            self.startClipWatch()
-            self.armAutoSync()
-        }
+        DispatchQueue.main.async { self.startClipWatch() }
     }
 
-    /// Açılıştaki tek seferlik otomatik eşitlemeyi hazırlar; süre dolunca (cihaz çıkmasa da) hakkı biter.
-    private func armAutoSync() {
-        guard !autoDone, !autoArmed else { return }
-        autoArmed = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoWindow) { [weak self] in
-            guard let self, self.autoArmed else { return }
-            self.autoArmed = false; self.autoDone = true      // cihaz bulunamadı: bir kez denendi sayılır
-        }
-    }
-
-    /// Cihaz listesi her güncellendiğinde çağrılır: ilk cihaz görününce kısa bir bekleyişle bir kez eşitler.
+    /// Cihaz listesi her güncellendiğinde çağrılır: henüz eşitlenmemiş cihaz varsa 2 sn sonra (diğerleri de çıksın diye) eşitler.
     private func autoSyncIfNeeded() {
-        guard autoArmed, !autoDone, !devices.isEmpty else { return }
-        autoDone = true; autoArmed = false
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.autoSettle) { [weak self] in
-            guard let self, self.running, !self.devices.isEmpty else { return }
-            self.sync(with: self.devices, auto: true)
-        }
+        autoSynced.formIntersection(devices.map { $0.id })          // kaybolan cihaz bir sonraki görünüşte yeniden eşitlenir
+        guard !autoPending, devices.contains(where: { !autoSynced.contains($0.id) }) else { return }
+        autoPending = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.runAutoSync() }
+    }
+
+    private func runAutoSync() {
+        guard running else { autoPending = false; return }
+        if syncing { DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.runAutoSync() }; return }
+        autoPending = false
+        let fresh = devices.filter { !autoSynced.contains($0.id) }
+        guard !fresh.isEmpty else { return }
+        fresh.forEach { autoSynced.insert($0.id) }
+        sync(with: fresh, auto: true)
     }
 
     func stop() {
@@ -134,6 +127,7 @@ final class QuickShare: ObservableObject {
             self.service?.stop(); self.service = nil
             self.running = false
             self.devices = []
+            self.autoSynced = []; self.autoPending = false
             self.info = nil
         }
     }
@@ -338,8 +332,10 @@ final class QuickShare: ObservableObject {
             if !ok { for d in targets { Self.forgetAddress(d) } }
             DispatchQueue.main.async {
                 self.syncing = false
+                if auto && !ok { self.autoSynced.subtract(targets.map { $0.id }) }   // başarısız: sonraki cihaz listesi güncellemesinde yeniden dener
                 NotificationCenter.default.post(name: .notesChangedBySync, object: nil)
             }
+            NSLog("[Plan] otomatik=%d ok=%d moved=%d: %@", auto ? 1 : 0, ok ? 1 : 0, moved ? 1 : 0, text)
             if auto && ok && !moved { return }   // otomatik ve aktarılacak bir şey yoktu: sessiz
             post(ok ? .sent : .failed, text)
         }

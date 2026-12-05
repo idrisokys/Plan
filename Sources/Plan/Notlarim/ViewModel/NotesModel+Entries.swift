@@ -25,7 +25,7 @@ extension NotesModel {
         Task {
             if e.isTxt {
                 let t = await self.io { NotesStore.readPlain(e.url) }
-                if let t = t { self.openTxt(e, t) } else { self.toast(L("Dosya okunamadı", "Couldn't read the file")) }
+                if let t = t { self.openTxt(e, t) } else { HUD.show(L("Dosya okunamadı", "Couldn't read the file")) }
                 return
             }
             let (u, t) = await self.io { NotesStore.readLink(e.url) }
@@ -33,14 +33,14 @@ extension NotesModel {
                 // Yerel dosya / uygulama çalıştıran şemalar açılmaz (elle yazılmış veya geri yüklenmiş .url dosyalarına karşı)
                 if let link = NotesStore.makeURL(u), !["file", "javascript"].contains(link.scheme?.lowercased() ?? ""),
                    self.openLink(link) { return }
-                self.toast(L("Link açılamadı", "Couldn't open the link"))
+                HUD.show(L("Link açılamadı", "Couldn't open the link"))
             } else if let t = t {
                 // Kısa metin (not): önizleme açılmaz, tek tıklayınca metin doğrudan panoya kopyalanır
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(t, forType: .string)
-                self.toast(L("Kopyalandı", "Copied"))
+                HUD.show(L("Kopyalandı", "Copied"))
             } else {
-                self.toast(L("Link okunamadı", "Couldn't read the link"))
+                HUD.show(L("Link okunamadı", "Couldn't read the link"))
             }
         }
     }

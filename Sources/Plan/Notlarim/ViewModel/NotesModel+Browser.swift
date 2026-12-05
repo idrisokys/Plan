@@ -36,11 +36,11 @@ extension NotesModel {
     func toggleLinkBrowser() {
         let n = linkBrowser.next
         guard n.appURL != nil else {
-            toast(L("\(n.name) kurulu değil", "\(n.name) isn't installed"))
+            HUD.show(L("\(n.name) kurulu değil", "\(n.name) isn't installed"))
             return
         }
         linkBrowser = n
-        toast(L("Linkler \(n.name) ile açılacak", "Links will open in \(n.name)"))
+        HUD.show(L("Linkler \(n.name) ile açılacak", "Links will open in \(n.name)"))
     }
 
     /// Linki seçili tarayıcıda açar; tarayıcı bulunamazsa sistemin varsayılan tarayıcısına düşer.
@@ -51,7 +51,7 @@ extension NotesModel {
         cfg.activates = true
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: cfg) { _, err in
             if err != nil {
-                Task { @MainActor in self.toast(L("Link açılamadı", "Couldn't open the link")) }
+                Task { @MainActor in HUD.show(L("Link açılamadı", "Couldn't open the link")) }
             }
         }
         return true

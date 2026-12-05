@@ -124,7 +124,6 @@ final class NotesModel: ObservableObject {
         }
     }
 
-    func toast(_ s: String) { HUD.show(s) }
 
     /// Düzenleme modunda tam bir öğe seçiliyse adı alttaki alanda değiştirilir.
     private func syncRename() {

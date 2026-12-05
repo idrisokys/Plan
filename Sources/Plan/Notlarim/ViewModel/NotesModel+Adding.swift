@@ -11,7 +11,7 @@ extension NotesModel {
         Task {
             let ok = await self.io { NotesStore.addTextFile(dir, text: text) }
             self.reload()
-            self.toast(ok ? L("Metin dosyası eklendi", "Text file added") : L("Eklenemedi", "Couldn't add"))
+            HUD.show(ok ? L("Metin dosyası eklendi", "Text file added") : L("Eklenemedi", "Couldn't add"))
         }
     }
 
@@ -25,9 +25,9 @@ extension NotesModel {
             let r = await NotesStore.submit(dir, text)
             self.reload()
             switch r {
-            case .added:    self.toast(L("Eklendi", "Added"))
-            case .textFile: self.toast(L("Metin dosyası eklendi", "Text file added"))
-            case .failed:   self.toast(L("Kaydedilemedi", "Couldn't save"))
+            case .added:    HUD.show(L("Eklendi", "Added"))
+            case .textFile: HUD.show(L("Metin dosyası eklendi", "Text file added"))
+            case .failed:   HUD.show(L("Kaydedilemedi", "Couldn't save"))
             }
         }
     }
@@ -43,8 +43,8 @@ extension NotesModel {
             if let t = t {
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(t, forType: .string)
-                self.toast(L("Kopyalandı", "Copied"))
-            } else { self.toast(L("Kopyalanamadı", "Couldn't copy")) }
+                HUD.show(L("Kopyalandı", "Copied"))
+            } else { HUD.show(L("Kopyalanamadı", "Couldn't copy")) }
         }
     }
 
@@ -53,15 +53,15 @@ extension NotesModel {
         Task {
             let ok = await NotesStore.addFromText(dir, text, subject)
             self.reload()
-            self.toast(ok ? okMessage : L("Kaydedilemedi", "Couldn't save"))
+            HUD.show(ok ? okMessage : L("Kaydedilemedi", "Couldn't save"))
         }
     }
 
     /// Servisler menüsü: ana listeye ekler (Paylaş → Notlarım).
     /// `subject`: paylaşan uygulamanın (tarayıcı) verdiği sayfa başlığı; yoksa başlık sayfadan alınır.
     func shareAdd(_ text: String, subject: String? = nil) {
-        if text.trimmed.isEmpty { toast(L("Paylaşılacak bir şey bulunamadı", "Nothing to share")); return }
-        guard let r = root else { toast(L("Önce Notlarım’ı açın (Link klasörü bulunamadı)", "Open My Notes first (Link folder not found)")); return }
+        if text.trimmed.isEmpty { HUD.show(L("Paylaşılacak bir şey bulunamadı", "Nothing to share")); return }
+        guard let r = root else { HUD.show(L("Önce Notlarım’ı açın (Link klasörü bulunamadı)", "Open My Notes first (Link folder not found)")); return }
         addExternal(text, into: r, okMessage: L("Kaydedildi", "Saved"), subject: subject)
     }
 

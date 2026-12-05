@@ -4,7 +4,6 @@ import AppKit
 // Koyu zemin, yarı saydam siyah yuvarlak düğmeler.
 // Üst çubuk: [Paylaş] [arama kutusu] [Kalem → Notlarım]
 private let panelBG = Color.black          // her şey siyah: düğme/çubuk arkasında yuvarlak yok
-private let dim = Color.white.opacity(0.67)
 
 /// Paylaş / ON simgesinin ve altındaki ⇄ simgesinin çapı (aynı hizada dururlar).
 private let onSize: CGFloat = 30
@@ -33,6 +32,7 @@ private func circle(_ system: String, size: CGFloat = 36) -> some View {
         .frame(width: size, height: size)
 }
 
+@MainActor
 struct ContentView: View {
     @ObservedObject private var qs = QuickShare.shared
     @State private var text = ""
@@ -50,8 +50,8 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onAppear { focused = true }
         .onChange(of: qs.running) { on in if !on { focused = true } }     // paylaşım kapanınca arama kutusu geri gelir
-        .onReceive(qs.$message) { if !$0.isEmpty { flash($0) } }
-        .onReceive(qs.$info) { if let i = $0 { flash(i.text) } }          // gönderme/alma bilgisi de çubukta değil ekranda görünür
+        .onReceive(qs.$message) { if !$0.isEmpty { HUD.show($0) } }
+        .onReceive(qs.$info) { if let i = $0 { HUD.show(i.text) } }          // gönderme/alma bilgisi de çubukta değil ekranda görünür
     }
 
     // MARK: Üst çubuk
@@ -129,12 +129,12 @@ struct ContentView: View {
     private func submit() {
         let t = trimmed
         guard !t.isEmpty else { return }
-        guard let root = NotesStore.root else { flash("Link klasörü bulunamadı"); return }
+        guard let root = NotesStore.root else { HUD.show("Link klasörü bulunamadı"); return }
         text = ""
         Task { @MainActor in
             let r = await NotesStore.submit(root, t)
-            if r == .failed { text = t; flash("Eklenemedi"); return }
-            flash(r == .textFile ? "Metin dosyası eklendi" : "Eklendi")
+            if r == .failed { text = t; HUD.show("Eklenemedi"); return }
+            HUD.show(r == .textFile ? "Metin dosyası eklendi" : "Eklendi")
             NotesModel.shared.reload()
         }
     }
@@ -158,9 +158,5 @@ struct ContentView: View {
         let p = NSOpenPanel(); p.canChooseFiles = true; p.canChooseDirectories = false; p.allowsMultipleSelection = true
         p.prompt = "Gönder"; p.message = "\(d.name) cihazına gönderilecek dosyaları seç"
         if p.runModal() == .OK, !p.urls.isEmpty { QuickShare.shared.send(p.urls, to: d) }
-    }
-    /// Bildirimler dar çubuğa sığmaz; ekranda (HUD) gösterilir.
-    private func flash(_ s: String) {
-        Task { @MainActor in HUD.show(s) }
     }
 }

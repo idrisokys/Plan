@@ -88,7 +88,7 @@ extension NotesModel {
             if ok {
                 if self.txt?.key == e.key { self.txtSaved = t; self.txtHay = nil; self.txtEditing = false; self.txtAskDiscard = false; self.txtRecompute() }
             } else {
-                self.toast(L("Kaydedilemedi", "Couldn't save"))
+                HUD.show(L("Kaydedilemedi", "Couldn't save"))
             }
         }
     }

@@ -11,7 +11,7 @@ extension NotesModel {
             let n = await self.io { items.filter { NotesStore.trash($0.url) }.count }
             self.reload()
             then?()
-            self.toast(n == items.count
+            HUD.show(n == items.count
                 ? L(".onemsiz klasörüne taşındı (\(n))", "Moved to .onemsiz (\(n))")
                 : L("\(n)/\(items.count) öğe .onemsiz'e taşınabildi", "\(n)/\(items.count) items moved to .onemsiz"))
         }
@@ -32,7 +32,7 @@ extension NotesModel {
     /// "Paylaş": seçili notların kaynak dosyaları (.txt / .url) Hızlı Paylaş ile açık cihazlara gönderilir; klasörler gönderilemez.
     func shareEntries(_ items: [Entry]) {
         let files = items.filter { !$0.isDir }.map { $0.url }
-        if files.isEmpty { toast(L("Klasörler paylaşılamaz", "Folders cannot be shared")); return }
+        if files.isEmpty { HUD.show(L("Klasörler paylaşılamaz", "Folders cannot be shared")); return }
         selected = []
         sharing = files
         sheet = .share
@@ -76,8 +76,8 @@ extension NotesModel {
                 return NotesStore.rename(dir, r, n)
             }
             self.reload()
-            if !ok { self.toast(L("Ad değiştirilemedi (aynı adda öğe olabilir)", "Couldn't rename (an item with that name may exist)")) }
-            else if toTxt { self.toast(L("Uzun olduğu için .txt olarak kaydedildi", "Too long, saved as .txt")) }
+            if !ok { HUD.show(L("Ad değiştirilemedi (aynı adda öğe olabilir)", "Couldn't rename (an item with that name may exist)")) }
+            else if toTxt { HUD.show(L("Uzun olduğu için .txt olarak kaydedildi", "Too long, saved as .txt")) }
         }
     }
 
@@ -102,7 +102,7 @@ extension NotesModel {
         Task {
             let ok = await self.io { files.filter { NotesStore.moveEntry($0, to: target) }.count }
             self.reload()
-            self.toast(ok == files.count
+            HUD.show(ok == files.count
                   ? L("\(ok) öğe taşındı", "\(ok) item(s) moved")
                   : L("\(ok)/\(files.count) öğe taşınabildi", "\(ok)/\(files.count) item(s) could be moved"))
         }

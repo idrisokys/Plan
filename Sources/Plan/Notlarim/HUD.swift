@@ -9,7 +9,7 @@ enum HUD {
         panel?.close()
         let pad: CGFloat = 16
         let scrW = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.width ?? 800
-        let maxW = min(520, scrW - 80)                     // uzun metin kesilmez, alt satıra sarılır
+        let maxW = min(640, scrW - 80)                     // uzun metin kesilmez, alt satıra sarılır
         let label = NSTextField(wrappingLabelWithString: text)
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .white
@@ -19,7 +19,7 @@ enum HUD {
             with: NSSize(width: maxW - pad * 2, height: .greatestFiniteMagnitude),
             options: [.usesLineFragmentOrigin, .usesFontLeading],
             attributes: [.font: NSFont.systemFont(ofSize: 14, weight: .medium)])
-        label.frame.size = NSSize(width: ceil(box.width) + 4, height: ceil(box.height))
+        label.frame.size = NSSize(width: ceil(box.width) + 24, height: ceil(box.height) + 2)
         let size = NSSize(width: label.frame.width + pad * 2, height: label.frame.height + pad)
 
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size),

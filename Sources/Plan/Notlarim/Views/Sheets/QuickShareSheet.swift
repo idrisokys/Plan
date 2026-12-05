@@ -53,11 +53,6 @@ struct QuickShareSheet: View {
                     }
                 }
             }
-            if let i = qs.info {
-                Text(i.text)
-                    .font(.system(size: 16))
-                    .foregroundStyle(i.kind == .failed ? NT.error : NT.onSurfaceVariant)
-            }
             HStack {
                 Spacer()
                 Button(L("Kapat", "Close")) { close() }

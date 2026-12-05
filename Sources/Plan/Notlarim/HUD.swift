@@ -6,6 +6,7 @@ enum HUD {
     private static var panel: NSPanel?
 
     static func show(_ text: String) {
+        NSLog("[Plan] bildirim: %@", text)
         panel?.close()
         let pad: CGFloat = 16
         let scrW = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.width ?? 800

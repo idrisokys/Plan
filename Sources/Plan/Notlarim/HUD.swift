@@ -15,7 +15,11 @@ enum HUD {
         label.textColor = .white
         label.alignment = .center
         label.preferredMaxLayoutWidth = maxW - pad * 2
-        label.frame.size = label.sizeThatFits(NSSize(width: maxW - pad * 2, height: .greatestFiniteMagnitude))
+        let box = (text as NSString).boundingRect(
+            with: NSSize(width: maxW - pad * 2, height: .greatestFiniteMagnitude),
+            options: [.usesLineFragmentOrigin, .usesFontLeading],
+            attributes: [.font: NSFont.systemFont(ofSize: 14, weight: .medium)])
+        label.frame.size = NSSize(width: ceil(box.width) + 4, height: ceil(box.height))
         let size = NSSize(width: label.frame.width + pad * 2, height: label.frame.height + pad)
 
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size),
@@ -26,6 +30,8 @@ enum HUD {
         p.level = .popUpMenu
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.hasShadow = true
+        p.hidesOnDeactivate = false                       // uygulama etkin değilken de görünsün
+        p.isFloatingPanel = true
         p.ignoresMouseEvents = true
         p.isReleasedWhenClosed = false
 

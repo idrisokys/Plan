@@ -39,6 +39,13 @@ final class QuickShare: ObservableObject {
     @Published var devices: [QSDevice] = []
     @Published var sendingTo = Set<String>()
     @Published var syncing = false
+    /// Cihaz satırındaki klasör simgesinin kısa süreli rengi: true = yeşil (olumlu), false = kırmızı (olumsuz). Bildirim yerine bu gösterilir.
+    @Published var folderState: [String: Bool] = [:]
+    /// Eşitleme (elle ve otomatik) sonucu: "ON" yazısının kısa süreli rengi. true = yeşil, false = kırmızı, nil = normal.
+    @Published var syncState: Bool?
+    private var syncReset: DispatchWorkItem?
+    @Published var startFailed = false          // paylaşım açılamadı: kısa süre kırmızı (anten simgesi)
+    private var folderResets: [String: DispatchWorkItem] = [:]
 
     // Pano → telefon: paylaşım açık olduğu sürece Mac'te kopyalanan her metin/bağlantı bulunan Android cihazların panosuna da kopyalanır.
     private var clipText: String?                   // en son gönderilecek pano metni
@@ -80,7 +87,11 @@ final class QuickShare: ObservableObject {
         // Alma sunucusu Rust'ta; Bonjour yalnızca onun portunu duyurur.
         guard let s = RustShare.Server(recvDir: Self.receiveDir, linkRoot: NotesStore.root,
                                        onEvent: { [weak self] e in self?.handle(e) }) else {
-            DispatchQueue.main.async { self.message = "Paylaşım açılamadı"; Self.notify("Paylaşım açılamadı") }
+            DispatchQueue.main.async {
+                self.message = "Paylaşım açılamadı"
+                self.startFailed = true
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.startFailed = false }
+            }
             return
         }
         server = s
@@ -278,7 +289,6 @@ final class QuickShare: ObservableObject {
             self.sendingTo.insert(d.id)
             let sendingText = files.count == 1 ? "Gönderiliyor: \(first)" : "Gönderiliyor: \(files.count) dosya → \(d.name)"
             self.info = QSInfo(kind: .sending, text: sendingText)
-            Self.notify(sendingText)
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let linkRoot = NotesStore.root
@@ -291,12 +301,14 @@ final class QuickShare: ObservableObject {
             DispatchQueue.main.async { self.sendingTo.remove(d.id) }
             if okCount == files.count {
                 post(.sent, files.count == 1 ? "Gönderildi: \(first) → \(d.name)" : "\(okCount) dosya gönderildi → \(d.name)")
+                flash([d.id], ok: true)
                 // Paylaşım bitince Hızlı Paylaş kendiliğinden kapanır (başka gönderim sürmüyorsa)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [self] in
                     if sendingTo.isEmpty { stop() }
                 }
             } else {
                 post(.failed, "Gönderilemedi (\(files.count - okCount) dosya) → \(d.name)")
+                flash([d.id], ok: false)
             }
         }
     }
@@ -312,7 +324,7 @@ final class QuickShare: ObservableObject {
     /// `auto`: açılıştaki otomatik eşitleme; sessizdir (yalnızca aktarım ya da hata olduysa bilgi satırı yazar).
     func sync(with devices: [QSDevice], auto: Bool = false) {
         guard !syncing else { return }
-        guard !devices.isEmpty else { if !auto { post(.failed, L("Açık cihaz bulunamadı", "No open device found")) }; return }
+        guard !devices.isEmpty else { if !auto { post(.failed, L("Açık cihaz bulunamadı", "No open device found")); flashSync(ok: false) }; return }
         syncing = true
         if !auto { post(.sending, L("Eşitleniyor…", "Syncing…")) }
         let targets = devices
@@ -340,6 +352,7 @@ final class QuickShare: ObservableObject {
             NSLog("[Plan] otomatik=%d ok=%d moved=%d: %@", auto ? 1 : 0, ok ? 1 : 0, moved ? 1 : 0, text)
             if auto && ok && !moved { return }   // otomatik ve aktarılacak bir şey yoktu: sessiz
             post(ok ? .sent : .failed, text)
+            flashSync(ok: ok)                                  // sonuç "ON" yazısının rengiyle gösterilir
         }
     }
 
@@ -348,19 +361,44 @@ final class QuickShare: ObservableObject {
     private func handle(_ e: RustShare.Event) {
         switch e {
         case .receiving(let n): post(.receiving, "Alınıyor: \(n)")
-        case .received(let n, let folder): post(.received, "Alındı: \(n)", folder: folder)
-        case .failed(let n): post(.failed, "Alma yarım kaldı: \(n)")
+        case .received(let n, let folder): post(.received, "Alındı: \(n)", folder: folder); flashAll(ok: true)
+        case .failed(let n): post(.failed, "Alma yarım kaldı: \(n)"); flashAll(ok: false)
         case .notesChanged:
             // Eşitleme ~/Link içeriğini değiştirdi: açık Notlarım penceresi listeyi yeniler.
             DispatchQueue.main.async { NotificationCenter.default.post(name: .notesChangedBySync, object: nil) }
         }
     }
 
-    /// Bildirim göndermez; bilgi yalnızca paylaşım ekranındaki satırda görünür.
-    /// Tüm paylaşım/eşitleme bildirimleri ekranda (HUD) görünür; çubuk görünümünden bağımsızdır.
-    static func notify(_ s: String) { Task { @MainActor in HUD.show(s) } }
+    /// Bildirim (HUD) yok: sonuç, cihaz satırındaki klasör simgesinin rengiyle gösterilir (olumlu yeşil, olumsuz kırmızı; 3 sn).
+    func flash(_ ids: [String], ok: Bool) {
+        DispatchQueue.main.async {
+            for id in ids {
+                self.folderState[id] = ok
+                self.folderResets[id]?.cancel()
+                let w = DispatchWorkItem { [weak self] in self?.folderState[id] = nil }
+                self.folderResets[id] = w
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
+            }
+        }
+    }
+
+    /// Eşitleme sonucu: "ON" yazısı 3 sn yeşil (başarılı) ya da kırmızı (başarısız) olur.
+    func flashSync(ok: Bool) {
+        DispatchQueue.main.async {
+            self.syncState = ok
+            self.syncReset?.cancel()
+            let w = DispatchWorkItem { [weak self] in self?.syncState = nil }
+            self.syncReset = w
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
+        }
+    }
+
+    /// Alma olaylarında gönderen cihaz bilinmez: listedeki tüm cihaz simgeleri renklenir.
+    func flashAll(ok: Bool) {
+        DispatchQueue.main.async { self.flash(self.devices.map { $0.id }, ok: ok) }
+    }
 
     func post(_ kind: QSInfo.Kind, _ s: String, folder: URL? = nil) {
-        DispatchQueue.main.async { self.info = QSInfo(kind: kind, text: s, folder: folder); Self.notify(s) }
+        DispatchQueue.main.async { self.info = QSInfo(kind: kind, text: s, folder: folder) }
     }
 }

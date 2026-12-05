@@ -45,10 +45,6 @@ else
   rm -rf "$APP/Contents/PlugIns"
 fi
 
-# Chrome eklentisi: uygulamanın içine konur (Notlarım → Chrome Eklentisi Klasörünü Aç bu klasörü açar)
-ditto chrome-extension "$APP/Contents/Resources/chrome-extension"
-find "$APP/Contents/Resources/chrome-extension" -name '.DS_Store' -delete
-
 # Geçici (ad-hoc) imza: --deep yok, Paylaş eklentisinin kendi imzası korunur
 codesign --force --sign - "$APP"
 

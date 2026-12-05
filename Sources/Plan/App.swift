@@ -40,8 +40,6 @@ struct PlanApp: App {
                     .keyboardShortcut("+", modifiers: .command)
                 Button(L("Yazıyı Küçült", "Smaller Text")) { notes.bumpFont(-1) }
                     .keyboardShortcut("-", modifiers: .command)
-                Divider()
-                Button(L("Chrome Eklentisi Klasörünü Aç", "Open Chrome Extension Folder")) { notes.openChromeExtension() }
             }
         }
     }
@@ -195,7 +193,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Paylaş eklentisi / Chrome eklentisinden gelen plan://add?t=... ve plan://search?q=... adresleri.
+    /// Paylaş eklentisinden gelen plan://add?t=... ve plan://search?q=... adresleri.
     func application(_ application: NSApplication, open urls: [URL]) {
         for u in urls where u.scheme == AppInfo.urlScheme {
             guard let c = URLComponents(url: u, resolvingAgainstBaseURL: false) else { continue }

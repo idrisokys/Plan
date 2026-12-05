@@ -27,8 +27,8 @@ private let searchW: CGFloat = 56
 private let panelW: CGFloat = 2 * pad + onSize + gap + searchW + gap + penSize
 private let panelWSharing: CGFloat = panelW
 
-private func circle(_ system: String, size: CGFloat = 36) -> some View {
-    Image(systemName: system).font(.system(size: 15, weight: .medium)).foregroundStyle(.white)
+private func circle(_ system: String, size: CGFloat = 36, color: Color = .white) -> some View {
+    Image(systemName: system).font(.system(size: 15, weight: .medium)).foregroundStyle(color)
         .frame(width: size, height: size)
 }
 
@@ -82,10 +82,10 @@ struct ContentView: View {
 
     @ViewBuilder private var shareButton: some View {
         if qs.running {
-            Text("ON").font(.system(size: 11, weight: .heavy)).foregroundStyle(.white)
+            Text("ON").font(.system(size: 11, weight: .heavy)).foregroundStyle(onColor)
                 .frame(width: onSize, height: onSize)
         } else {
-            circle("antenna.radiowaves.left.and.right", size: onSize)
+            circle("antenna.radiowaves.left.and.right", size: onSize, color: qs.startFailed ? .red : .white)
         }
     }
 
@@ -108,7 +108,7 @@ struct ContentView: View {
                         if qs.sendingTo.contains(d.id) {
                             ProgressView().controlSize(.small).frame(width: 30, height: 30)
                         } else {
-                            Button { pickAndSend(to: d) } label: { circle("folder", size: 30) }
+                            Button { pickAndSend(to: d) } label: { circle("folder", size: 30, color: folderColor(d)) }
                                 .buttonStyle(.plain).help("Dosya seç ve gönder")
                         }
                     }
@@ -120,6 +120,24 @@ struct ContentView: View {
         }
         .frame(width: searchW)                                   // arama kutusuyla aynı genişlik
         .clipShape(RoundedRectangle(cornerRadius: barH / 2))     // dar çubukta içerik taşmasın
+    }
+
+    /// Eşitleme sonucu "ON" yazısının rengi: başarılı yeşil, başarısız kırmızı, normalde beyaz.
+    private var onColor: Color {
+        switch qs.syncState {
+        case true?:  return Color(red: 0.2, green: 0.85, blue: 0.4)
+        case false?: return Color(red: 1.0, green: 0.27, blue: 0.23)
+        case nil:    return .white
+        }
+    }
+
+    /// Gönderme/alma sonucu: olumlu yeşil, olumsuz kırmızı, normalde beyaz.
+    private func folderColor(_ d: QSDevice) -> Color {
+        switch qs.folderState[d.id] {
+        case true?:  return Color(red: 0.2, green: 0.85, blue: 0.4)
+        case false?: return Color(red: 1.0, green: 0.27, blue: 0.23)
+        case nil:    return .white
+        }
     }
 
     // MARK: Eylemler

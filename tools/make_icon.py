@@ -384,6 +384,4 @@ if __name__ == "__main__":
     crop = big.crop((84, 84, 940, 940))
     for name, px in (("MenuIcon.png", 44), ("MenuIcon@3x.png", 66)):
         crop.resize((px, px), Image.LANCZOS).save(os.path.join(out, name))
-    for px in (16, 32, 48, 128):                      # Chrome eklentisi simgeleri
-        crop.resize((px, px), Image.LANCZOS).save(os.path.join(ROOT, "chrome-extension", "icons", f"icon{px}.png"))
     print("tamam:", len(SHAPES), "şekil")

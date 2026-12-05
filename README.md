@@ -46,8 +46,6 @@ Pencere 400 × 600 açılır ve ekranın sağ kenarına tutturulur. Pencere vars
 - Paylaş menüsü: Safari/Paylaş menüsünde **Notlarım** (uygulamanın içindeki `PlanShare.appex` eklentisi).
 - Dosya paylaşımı: **Finder'da** dosya(lar)ı seç → Paylaş → **Notlarım**: açık cihazlar paneli açılır, cihaza dokununca dosyalar gönderilir (klasörler zip'lenir).
 - Adres şeması: `plan://add?t=…` (Paylaş menüsü: **pencere açılmaz, uygulama öne gelmez**; kayıt arka planda biter, yalnızca kısa bildirim görünür) ve `plan://search?q=…` (Notlarım açılır, sonuçlar içinde gösterilir).
-- Chrome eklentisi: `chrome-extension/` klasörü uygulamanın içine konur. Notlarım penceresi açıkken menü çubuğunda
-  **Notlarım → Chrome Eklentisi Klasörünü Aç**. Kurulum: [chrome-extension/README.md](chrome-extension/README.md).
 
 ## Klasör yapısı
 
@@ -57,7 +55,6 @@ Info.plist, version.env  # Tek Info.plist; sürüm numarası version.env'de
 build.sh                 # Plan.app + Plan-macOS.zip (yalnızca Apple Silicon / arm64, ad-hoc imzalı)
 scripts/build_share.sh   # Paylaş eklentisini derler (build.sh çağırır)
 ShareExtension/          # Safari/Paylaş menüsü eklentisi (ayrı derlenir)
-chrome-extension/        # Chrome eklentisi (uygulamanın içine konur)
 Resources/               # Simgeler, tr/en ServicesMenu.strings
 Sources/Plan/
 ├── App.swift            # Giriş: Notlarım penceresi (Window), menü çubuğu simgesi (StatusItemController), AppDelegate, Hizmetler

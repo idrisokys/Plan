@@ -21,7 +21,7 @@
 <key>NSScreenCaptureUsageDescription</key><string>Ekrandan seçtiğiniz alandaki yazıyı okuyup kopyalamak için gerekli.</string>
 <key>NSLocalNetworkUsageDescription</key><string>Aynı ağdaki telefon ve TV ile dosya almak, göndermek ve notları eşitlemek için gerekli.</string>
 <key>NSBonjourServices</key><array><string>_qshare._tcp</string></array>
-<!-- Paylaş eklentisi ve Chrome eklentisi uygulamaya plan://add?t=... ile iletir -->
+<!-- Paylaş eklentisi uygulamaya plan://add?t=... ile iletir -->
 <key>CFBundleURLTypes</key><array><dict>
   <key>CFBundleURLName</key><string>github.idrisokys.plan</string>
   <key>CFBundleURLSchemes</key><array><string>plan</string></array>

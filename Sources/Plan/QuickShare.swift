@@ -321,7 +321,7 @@ final class QuickShare: ObservableObject {
 
     /// Paylaşım ekranındaki ⇄ simgesi: açık cihazlarla ~/Link klasörünü eşitler. Bu Mac'in dosyaları karşıda kendi adlı
     /// klasörüne, karşıdakilerin dosyaları burada onların adlı klasörüne gider; hiçbir şey silinmez ya da taşınmaz.
-    /// `auto`: açılıştaki otomatik eşitleme; sessizdir (yalnızca aktarım ya da hata olduysa bilgi satırı yazar).
+    /// `auto`: açılıştaki otomatik eşitleme; sonucu "ON" yazısının rengi gösterir (başarılı yeşil, hata kırmızı).
     func sync(with devices: [QSDevice], auto: Bool = false) {
         guard !syncing else { return }
         guard !devices.isEmpty else { if !auto { post(.failed, L("Açık cihaz bulunamadı", "No open device found")); flashSync(ok: false) }; return }
@@ -350,7 +350,7 @@ final class QuickShare: ObservableObject {
                 NotificationCenter.default.post(name: .notesChangedBySync, object: nil)
             }
             NSLog("[Plan] otomatik=%d ok=%d moved=%d: %@", auto ? 1 : 0, ok ? 1 : 0, moved ? 1 : 0, text)
-            if auto && ok && !moved { return }   // otomatik ve aktarılacak bir şey yoktu: sessiz
+            if auto && ok && !moved { flashSync(ok: true); return }   // otomatik, aktarılacak bir şey yoktu: bilgi satırı yok, ama "ON" yeşil olur
             post(ok ? .sent : .failed, text)
             flashSync(ok: ok)                                  // sonuç "ON" yazısının rengiyle gösterilir
         }

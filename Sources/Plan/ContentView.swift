@@ -36,14 +36,12 @@ private func circle(_ system: String, size: CGFloat = 36) -> some View {
 struct ContentView: View {
     @ObservedObject private var qs = QuickShare.shared
     @State private var text = ""
-    @State private var status = ""
     @FocusState private var focused: Bool
 
     private var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(spacing: 6) {
-            if !status.isEmpty { Text(status).font(.footnote).foregroundStyle(dim) }
             bar
         }
         .padding(pad)
@@ -53,6 +51,7 @@ struct ContentView: View {
         .onAppear { focused = true }
         .onChange(of: qs.running) { on in if !on { focused = true } }     // paylaşım kapanınca arama kutusu geri gelir
         .onReceive(qs.$message) { if !$0.isEmpty { flash($0) } }
+        .onReceive(qs.$info) { if let i = $0 { flash(i.text) } }          // gönderme/alma bilgisi de çubukta değil ekranda görünür
     }
 
     // MARK: Üst çubuk
@@ -96,7 +95,6 @@ struct ContentView: View {
     // Üstteki ve alttaki yazı aynı görünümde (aynı boy, renk) ve sola hizalı.
     private var devicesList: some View {
         VStack(alignment: .leading, spacing: 0) {
-            infoLine
             if qs.devices.isEmpty {
                 Text("Açık cihaz aranıyor…").font(.system(size: 15)).foregroundStyle(.white)
                     .lineLimit(1)
@@ -124,22 +122,6 @@ struct ContentView: View {
         }
         .frame(width: searchW)                                   // arama kutusuyla aynı genişlik
         .clipShape(RoundedRectangle(cornerRadius: barH / 2))     // dar çubukta içerik taşmasın
-    }
-
-    /// Gönderme / alma bilgisi: bildirim yok, yalnızca bilgi varken tek satır (açıklama ve simge yok).
-    @ViewBuilder private var infoLine: some View {
-        if let i = qs.info {
-            VStack(spacing: 0) {
-                Text(i.text)
-                    .font(.system(size: 15)).foregroundStyle(.white).lineLimit(1).truncationMode(.middle)
-                    .padding(.horizontal, 6)
-                    .frame(maxWidth: .infinity, minHeight: barH, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { if let f = i.folder { NSWorkspace.shared.open(f) } }     // "Alındı" satırı: kayıt klasörünü aç
-                    .help(i.folder != nil ? "Kayıt klasörünü aç" : "")
-                Divider().overlay(Color.white.opacity(0.1)).padding(.horizontal, 8)
-            }
-        }
     }
 
     // MARK: Eylemler
@@ -177,8 +159,8 @@ struct ContentView: View {
         p.prompt = "Gönder"; p.message = "\(d.name) cihazına gönderilecek dosyaları seç"
         if p.runModal() == .OK, !p.urls.isEmpty { QuickShare.shared.send(p.urls, to: d) }
     }
+    /// Bildirimler dar çubuğa sığmaz; ekranda (HUD) gösterilir.
     private func flash(_ s: String) {
-        status = s
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { if status == s { status = "" } }
+        Task { @MainActor in HUD.show(s) }
     }
 }

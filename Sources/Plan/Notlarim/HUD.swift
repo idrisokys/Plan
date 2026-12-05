@@ -7,11 +7,15 @@ enum HUD {
 
     static func show(_ text: String) {
         panel?.close()
-        let label = NSTextField(labelWithString: text)
+        let pad: CGFloat = 16
+        let scrW = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.width ?? 800
+        let maxW = min(520, scrW - 80)                     // uzun metin kesilmez, alt satıra sarılır
+        let label = NSTextField(wrappingLabelWithString: text)
         label.font = .systemFont(ofSize: 14, weight: .medium)
         label.textColor = .white
-        label.sizeToFit()
-        let pad: CGFloat = 16
+        label.alignment = .center
+        label.preferredMaxLayoutWidth = maxW - pad * 2
+        label.frame.size = label.sizeThatFits(NSSize(width: maxW - pad * 2, height: .greatestFiniteMagnitude))
         let size = NSSize(width: label.frame.width + pad * 2, height: label.frame.height + pad)
 
         let p = NSPanel(contentRect: NSRect(origin: .zero, size: size),
@@ -19,7 +23,8 @@ enum HUD {
                         backing: .buffered, defer: false)
         p.isOpaque = false
         p.backgroundColor = .clear
-        p.level = .statusBar
+        p.level = .popUpMenu
+        p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
         p.hasShadow = true
         p.ignoresMouseEvents = true
         p.isReleasedWhenClosed = false
@@ -32,11 +37,11 @@ enum HUD {
         bg.addSubview(label)
         p.contentView = bg
 
-        if let scr = NSScreen.main {
+        if let scr = NSScreen.main ?? NSScreen.screens.first {
             p.setFrameOrigin(NSPoint(x: scr.visibleFrame.midX - size.width / 2, y: scr.visibleFrame.minY + 80))
         }
         p.orderFrontRegardless()
         panel = p
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak p] in p?.close() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (text.count > 40 ? 3.5 : 2)) { [weak p] in p?.close() }
     }
 }

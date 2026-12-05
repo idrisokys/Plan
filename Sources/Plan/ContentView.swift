@@ -50,8 +50,6 @@ struct ContentView: View {
         .preferredColorScheme(.dark)
         .onAppear { focused = true }
         .onChange(of: qs.running) { on in if !on { focused = true } }     // paylaşım kapanınca arama kutusu geri gelir
-        .onReceive(qs.$message) { if !$0.isEmpty { HUD.show($0) } }
-        .onReceive(qs.$info) { if let i = $0 { HUD.show(i.text) } }          // gönderme/alma bilgisi de çubukta değil ekranda görünür
     }
 
     // MARK: Üst çubuk

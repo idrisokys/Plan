@@ -80,7 +80,7 @@ final class QuickShare: ObservableObject {
         // Alma sunucusu Rust'ta; Bonjour yalnızca onun portunu duyurur.
         guard let s = RustShare.Server(recvDir: Self.receiveDir, linkRoot: NotesStore.root,
                                        onEvent: { [weak self] e in self?.handle(e) }) else {
-            DispatchQueue.main.async { self.message = "Paylaşım açılamadı" }
+            DispatchQueue.main.async { self.message = "Paylaşım açılamadı"; Self.notify("Paylaşım açılamadı") }
             return
         }
         server = s
@@ -276,7 +276,9 @@ final class QuickShare: ObservableObject {
         let first = files[0].lastPathComponent
         DispatchQueue.main.async {
             self.sendingTo.insert(d.id)
-            self.info = QSInfo(kind: .sending, text: files.count == 1 ? "Gönderiliyor: \(first)" : "Gönderiliyor: \(files.count) dosya → \(d.name)")
+            let sendingText = files.count == 1 ? "Gönderiliyor: \(first)" : "Gönderiliyor: \(files.count) dosya → \(d.name)"
+            self.info = QSInfo(kind: .sending, text: sendingText)
+            Self.notify(sendingText)
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let linkRoot = NotesStore.root
@@ -355,7 +357,10 @@ final class QuickShare: ObservableObject {
     }
 
     /// Bildirim göndermez; bilgi yalnızca paylaşım ekranındaki satırda görünür.
+    /// Tüm paylaşım/eşitleme bildirimleri ekranda (HUD) görünür; çubuk görünümünden bağımsızdır.
+    static func notify(_ s: String) { Task { @MainActor in HUD.show(s) } }
+
     func post(_ kind: QSInfo.Kind, _ s: String, folder: URL? = nil) {
-        DispatchQueue.main.async { self.info = QSInfo(kind: kind, text: s, folder: folder) }
+        DispatchQueue.main.async { self.info = QSInfo(kind: kind, text: s, folder: folder); Self.notify(s) }
     }
 }

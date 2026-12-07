@@ -41,6 +41,11 @@ enum NotesWindow {
         show()
     }
 
+    /// Notlarım'ı kullanıcı istemediyse (uygulama etkinleşince SwiftUI sahnesi kendiliğinden gösterdiyse) kapatır.
+    static func closeIfNotRequested() {
+        if !requested, let w = window, w.isVisible { w.close() }
+    }
+
     /// Pencere kapanınca uygulama yeniden yalnızca menü çubuğunda kalır.
     static func didClose() {
         requested = false

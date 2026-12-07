@@ -23,12 +23,14 @@ final class SharePanel {
         p.isMovableByWindowBackground = true
         p.level = .floating
         p.isReleasedWhenClosed = false
+        p.hidesOnDeactivate = false          // NSPanel varsayılanı: uygulama etkin değilken gizler. Notlarım açık olmadan da görünmeli.
         p.becomesKeyOnlyIfNeeded = false
         p.center()
         panel = p
         // Uygulamayı etkinleştirme: etkinleşmek açık Notlarım penceresini de öne getiriyordu. Panel kendi başına öne gelir.
         p.orderFrontRegardless()
         p.makeKey()
+        NotesWindow.closeIfNotRequested()   // Notlarım'ı kullanıcı açmadıysa (kendiliğinden belirdiyse) kapat
     }
 
     func close() {

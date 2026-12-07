@@ -155,6 +155,12 @@ final class StatusItemController: NSObject {
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ n: Notification) {
+        // Notlarım yalnızca kalem düğmesi / menü / plan://search ile açılır; başka pencereler (Cihazlara Gönder paneli vb.) onu getirmesin.
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification, NSApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { _ in
+                Task { @MainActor in NotesWindow.closeIfNotRequested() }
+            }
+        }
         NSApp.servicesProvider = ServiceProvider()
         NSUpdateDynamicServices()
         registerShareExtension()
@@ -169,6 +175,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if UserDefaults.standard.bool(forKey: "qsOn") { QuickShare.shared.start() }
     }
+
+    /// Dock/yeniden açma olayı Notlarım'ı kendiliğinden açmasın.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { false }
 
     /// Pencere kapanınca uygulama çıkmaz; menü çubuğunda çalışmaya devam eder.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

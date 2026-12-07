@@ -104,6 +104,7 @@ struct QuickShareSheet: View {
     private func send(_ d: QSDevice) {
         if qs.sendingTo.contains(d.id) { return }
         qs.send(files, to: d, toLink: toLink)
+        close()         // cihaz seçilince gönderim ekranı hemen kaybolur; gönderim arka planda sürer
     }
 
     private func close() { onClose() }

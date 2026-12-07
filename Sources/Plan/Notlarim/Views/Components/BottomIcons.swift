@@ -14,6 +14,7 @@ struct BottomIcons: View {
                     m.setStack(Array(m.stack.dropLast()))
                 }
                 .disabled(m.stack.isEmpty)
+                IconBtn(MI.createNewFolder, help: L("Yeni klasör (⇧⌘N)", "New folder (⇧⌘N)")) { m.sheet = .folder }
             }
         }
     }

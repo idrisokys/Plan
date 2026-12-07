@@ -26,8 +26,9 @@ final class SharePanel {
         p.becomesKeyOnlyIfNeeded = false
         p.center()
         panel = p
-        NSApp.activate(ignoringOtherApps: true)
-        p.makeKeyAndOrderFront(nil)
+        // Uygulamayı etkinleştirme: etkinleşmek açık Notlarım penceresini de öne getiriyordu. Panel kendi başına öne gelir.
+        p.orderFrontRegardless()
+        p.makeKey()
     }
 
     func close() {

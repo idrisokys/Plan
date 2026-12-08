@@ -1,14 +1,80 @@
-name: APK
-on: [push, workflow_dispatch]
+name: Build Plan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:   # Actions sekmesinden elle de çalıştırabilirsin
+
+permissions:
+  contents: write      # main'e commit gelince Release oluşturabilmesi için
+
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest   # Swift 6.2 (Xcode 26+) gerekir: Package.swift tools-version 6.2
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 17 }
-      - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug
-      - uses: actions/upload-artifact@v4
-        with: { name: PilIzleyici, path: app/build/outputs/apk/debug/app-debug.apk }
+      - name: Kodu çek
+        uses: actions/checkout@v4
+
+      - name: Xcode seç (Swift 6.2 için Xcode 26+)
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Swift sürümü
+        run: swift --version
+
+      - name: Dizin yapısını göster (teşhis)
+        run: |
+          echo "--- pwd"; pwd
+          echo "--- kök"; ls -la
+          echo "--- Sources"; ls -laR Sources | head -40 || true
+          echo "--- Package.swift (gizli karakterler dahil)"; cat -etv Package.swift || true
+          echo "--- git'te izlenen dosyalar"; git ls-files | head -60
+
+      # Android'le ORTAK paylaşım/eşitleme çekirdeği: sunucu + istemci 127.0.0.1 üzerinden uçtan uca denenir
+      - name: Ortak çekirdek testleri (qshare_core)
+        run: (cd qshare_core && cargo test --release)
+
+      - name: Rust çekirdeği testleri
+        run: |
+          chmod +x scripts/build_rust.sh
+          (cd rust/plan_core && cargo test --release)
+
+      - name: Rust çekirdeğini derle
+        run: ./scripts/build_rust.sh
+
+      - name: Birim testleri (Notlarım depolama katmanı)
+        run: swift test
+
+      - name: Derle (.app + .zip oluştur)
+        run: |
+          chmod +x build.sh scripts/build_share.sh
+          ./build.sh
+
+      - name: Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: Plan-macOS
+          path: Plan-macOS.zip
+          if-no-files-found: error
+
+      # Her commit (main/master'a push) derleme ve testler geçerse otomatik Release olur; elle tag/release gerekmez.
+      # Release istemeyen commit'in mesajına [skip release] yazılır.
+      - name: Sürüm etiketini hazırla
+        id: ver
+        if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip release]')
+        run: |
+          source version.env
+          echo "tag=v${MARKETING_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Release oluştur (her push'ta)
+        if: steps.ver.outputs.tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Plan ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          make_latest: true
+          files: Plan-macOS.zip

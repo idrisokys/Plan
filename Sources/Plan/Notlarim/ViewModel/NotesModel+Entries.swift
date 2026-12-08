@@ -1,0 +1,47 @@
+import SwiftUI
+import AppKit
+
+extension NotesModel {
+    // MARK: - Satır işlemleri
+
+    func tap(_ e: Entry) {
+        if editMode { toggle(e.key) }
+        else if e.isDir { setStack(stack + [e]) }
+        else { open(e) }
+    }
+
+    func toggle(_ key: String) {
+        if selected.contains(key) { selected.remove(key) } else { selected.insert(key) }
+    }
+
+    func toggleEdit() {
+        if txt != nil { txtStartEdit(); return }   // .txt açıkken ⌘E metni düzenler
+        cancelRename()
+        editMode.toggle()
+        selected = []
+    }
+
+    func open(_ e: Entry) {
+        Task {
+            if e.isTxt {
+                let t = await self.io { NotesStore.readPlain(e.url) }
+                if let t = t { self.openTxt(e, t) } else { HUD.show(L("Dosya okunamadı", "Couldn't read the file")) }
+                return
+            }
+            let (u, t) = await self.io { NotesStore.readLink(e.url) }
+            if let u = u {
+                // Yerel dosya / uygulama çalıştıran şemalar açılmaz (elle yazılmış veya geri yüklenmiş .url dosyalarına karşı)
+                if let link = NotesStore.makeURL(u), !["file", "javascript"].contains(link.scheme?.lowercased() ?? ""),
+                   self.openLink(link) { return }
+                HUD.show(L("Link açılamadı", "Couldn't open the link"))
+            } else if let t = t {
+                // Kısa metin (not): önizleme açılmaz, tek tıklayınca metin doğrudan panoya kopyalanır
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(t, forType: .string)
+                HUD.show(L("Kopyalandı", "Copied"))
+            } else {
+                HUD.show(L("Link okunamadı", "Couldn't read the link"))
+            }
+        }
+    }
+}

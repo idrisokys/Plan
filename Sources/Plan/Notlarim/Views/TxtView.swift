@@ -39,7 +39,7 @@ struct TxtView: View {
     /// Arama açıkken çubuk arama alanına dönüşür.
     private var bottomBar: some View {
         HStack(spacing: 0) {
-            IconBtn(MI.arrowBack, help: L("Geri", "Back"), box: ToolbarMetrics.box) { m.txtBack() }
+            IconBtn(MI.upward, help: L("Geri (⌘[)", "Back (⌘[)"), box: ToolbarMetrics.box) { m.txtBack() }
             if m.txtSearching && !m.txtEditing {
                 TextField(L("Metinde ara", "Search in text"), text: $m.txtQuery)
                     .textFieldStyle(.roundedBorder)

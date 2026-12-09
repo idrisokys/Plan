@@ -35,7 +35,7 @@ Pencere 400 × 600 açılır ve ekranın sağ kenarına tutturulur. Pencere vars
 - Notlar `~/Link` klasöründe; Android'deki Link klasörüyle aynı biçim. Klasörler, yeniden adlandırma, taşıma, sıralama.
 - Görünüm ve düğmeler Android'deki Notlarım ekranıyla aynıdır (aynı Material simgeleri, koyu tema): üst çubukta başlık ile **klasör ekle**, **U**, **D**, **yenile**; satırda soldaki simge (klasör / link / metin dosyası) ve sağdaki ⋮.
 - Satırın sağındaki ⋮: Sabitle / Taşı / Paylaş / Sil. Sabitlenen öğenin ⋮ simgesi koyu kırmızı olur. **U**: içinde bulunulan klasör linklerin varsayılan kayıt yeri olur (varsayılan: `~/Link/Url`). **D**: içinde bulunulan klasör diğer kayıtların (kısa metin ve .txt) varsayılan kayıt yeri olur (varsayılan: `~/Link`). İkisi de yalnızca kök klasörden eklerken geçerlidir; başka bir alt klasörün içindeyken kayıt orada kalır.
-- Alt çubuk: çerçeveli ekleme alanı (Enter: kaydet), altında sayaç, **iç içe iki halka** (düzenleme / çoklu seçim / sıralama modu), ara, temizle, yapıştır. Düzenleme modunda satıra dokunarak seç; tek satır seçiliyse adı alttaki alanda düzenlenir (Kaydet), birden çoksa başa al / yukarı / aşağı / sona al düğmeleri çıkar. Sağ üstteki raptiye pencerenin her zaman üstte kalmasını açar/kapatır (varsayılan: kapalı; yalnızca Mac penceresine özgü).
+- Alt çubuk: çerçeveli ekleme alanı (Enter: kaydet), altında sayaç, **iç içe iki halka** (düzenleme / çoklu seçim / sıralama modu) ve hemen sağında **geri düğmesi** (üst klasör simgesi; tüm ekranlarda durur: arama sonuçlarından çıkar, düzenlemeyi kapatır, yoksa bir üst klasöre gider; ⌘[), ara, temizle, yapıştır. Düzenleme modunda satıra dokunarak seç; tek satır seçiliyse adı alttaki alanda düzenlenir (Kaydet), birden çoksa başa al / yukarı / aşağı / sona al düğmeleri çıkar. Sağ üstteki raptiye pencerenin her zaman üstte kalmasını açar/kapatır (varsayılan: kapalı; yalnızca Mac penceresine özgü).
 - Paylaş: seçili notların dosyaları (.txt / .url) **Hızlı Paylaş** ile ağdaki açık cihaza gönderilir (Android'deki Paylaş penceresi); Hızlı Paylaş kapalıysa pencerede "Aç" düğmesi çıkar.
 - Sil = silmez; `~/.onemsiz` gizli klasörüne taşır.
 - Araç çubuğu: en solda başlık (Notlarım ya da klasör adı), sağında klasör ekle, U, D, yenile. Menü çubuğu paneli Notlarım açıkken pencereyi kapatmasın diye sola kayar.
@@ -57,9 +57,7 @@ scripts/build_share.sh   # Paylaş eklentisini derler (build.sh çağırır)
 ShareExtension/          # Safari/Paylaş menüsü eklentisi (ayrı derlenir)
 Resources/               # Simgeler, tr/en ServicesMenu.strings
 Sources/Plan/
-├── App.swift            # Giriş: Notlarım penceresi (Window), menü çubuğu simgesi (StatusItemController), AppDelegate, Hizmetler
-├── ContentView.swift    # Arama çubuğu (ekleme: NotesStore.submit; arama Notlarım penceresinde: NotesModel.externalSearch)
-├── FloatingBar.swift    # Arama çubuğunu sağ alt köşeye sabitleyen yüzen panel; menü çubuğu simgesi göster/gizle
+├── App.swift            # Giriş: Notlarım penceresi (Window), menü çubuğu simgesi (tık = Notlarım; paylaşım açıkken kırmızı), AppDelegate, Hizmetler
 ├── QuickCapture.swift   # Küresel kısayol + seçili metni yakalayıp Notlarım'a kaydetme
 ├── ShortcutSettings.swift # Kısayolları değiştirme penceresi (tuş yakalayıcı)
 ├── QuickShare.swift     # Hızlı Paylaş: Bonjour + durum; ağ/dosya işi Rust'ta (RustShare köprüsü)
@@ -69,6 +67,8 @@ Tests/PlanTests/      # Notlarım depolama katmanı testleri
 
 Notlarım kodundaki çakışan adlar yeniden adlandırıldı: `Store` → `NotesStore`, `Model` → `NotesModel`,
 `ContentView` → `NotesContentView`.
+
+Menü çubuğu simgesine sağ tık: Cihazlara Gönder (⌃⌥S), Notlarıma Kaydet (⌃⌥N), Paylaşıma aç (⌃⌥P; aynı satırdan kapanır, açıkken simge kırmızı).
 
 ## Rust çekirdeği (CPU yoğun işler)
 

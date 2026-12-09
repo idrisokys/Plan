@@ -6,17 +6,26 @@ struct BottomIcons: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            // Geri / üst klasör: tüm ekranlarda (liste, arama sonuçları, düzenleme) halkanın hemen sağında durur.
+            BackButton()
             if m.searchQuery == nil {
                 SyncButton()
                 IconBtn(MI.refresh, help: L("Yenile (⌘R)", "Refresh (⌘R)")) { m.refresh() }
                 BrowserButton()
-                IconBtn(MI.upward, help: L("Üst klasöre git", "Go to parent folder")) {
-                    m.setStack(Array(m.stack.dropLast()))
-                }
-                .disabled(m.stack.isEmpty)
                 IconBtn(MI.createNewFolder, help: L("Yeni klasör (⇧⌘N)", "New folder (⇧⌘N)")) { m.sheet = .folder }
             }
         }
+    }
+}
+
+/// Geri düğmesi (üst klasör simgesi): bir önceki ekrana döner.
+/// Arama sonuçlarından aramayı kapatır, düzenleme / ad değiştirmeden çıkar, yoksa bir üst klasöre gider.
+struct BackButton: View {
+    @EnvironmentObject var m: NotesModel
+
+    var body: some View {
+        IconBtn(MI.upward, help: L("Geri / üst klasör (⌘[)", "Back / parent folder (⌘[)")) { m.goBack() }
+            .disabled(!m.canGoBack)
     }
 }
 

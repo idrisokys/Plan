@@ -17,6 +17,9 @@ struct Shortcut: Codable, Equatable {
                                       modifiers: NSEvent.ModifierFlags([.control, .option]).rawValue, label: "N")
     static let sendDefault = Shortcut(keyCode: UInt32(kVK_ANSI_S),
                                       modifiers: NSEvent.ModifierFlags([.control, .option]).rawValue, label: "S")
+    /// Paylaşıma aç / kapat: ⌃⌥P
+    static let shareDefault = Shortcut(keyCode: UInt32(kVK_ANSI_P),
+                                       modifiers: NSEvent.ModifierFlags([.control, .option]).rawValue, label: "P")
 
     var flags: NSEvent.ModifierFlags { NSEvent.ModifierFlags(rawValue: modifiers).intersection(Shortcut.relevant) }
 
@@ -100,26 +103,36 @@ private let hotKeyHandler: EventHandlerUPP = { _, event, _ in
 /// İki küresel kısayol:
 ///  • `.send`: seçili dosyalar açık cihazlara gönderilir (metin/link gönderilmez; metin panosu paylaşım açıkken kendiliğinden gider).
 ///  • `.save`: seçili metin / link Notlarım'a eklenir.
+///  • `.share`: Hızlı Paylaş'ı açar / kapatır (menüdeki "Paylaşıma aç" ile aynı iş).
 @MainActor
 enum QuickCapture {
     enum Action: UInt32, CaseIterable {
-        case save = 1, send = 2
+        case save = 1, send = 2, share = 3
 
         var title: String {
             switch self {
             case .save: return L("Notlarıma Kaydet", "Save to My Notes")
             case .send: return L("Cihazlara Gönder", "Send to Devices")
+            case .share: return L("Paylaşıma aç", "Turn on Sharing")
             }
         }
         var detail: String {
             switch self {
             case .save: return L("Seçili metin ya da link Notlarım'a eklenir.", "Selected text or link is added to My Notes.")
             case .send: return L("Seçili dosyalar açık cihazlara gönderilir.", "Selected files are sent to open devices.")
+            case .share: return L("Paylaşımı açar; aynı kısayolla kapatılır. Açıkken menü çubuğu simgesi kırmızıdır.",
+                                  "Turns sharing on; the same shortcut turns it off. The menu bar icon is red while on.")
             }
         }
-        var defaultShortcut: Shortcut { self == .save ? .saveDefault : .sendDefault }
-        fileprivate var shortcutKey: String { self == .save ? "quickSaveShortcut" : "quickSendShortcut" }
-        fileprivate var enabledKey: String { self == .save ? "quickSaveEnabled" : "quickSendEnabled" }
+        var defaultShortcut: Shortcut {
+            switch self { case .save: return .saveDefault; case .send: return .sendDefault; case .share: return .shareDefault }
+        }
+        fileprivate var shortcutKey: String {
+            switch self { case .save: return "quickSaveShortcut"; case .send: return "quickSendShortcut"; case .share: return "quickShareShortcut" }
+        }
+        fileprivate var enabledKey: String {
+            switch self { case .save: return "quickSaveEnabled"; case .send: return "quickSendEnabled"; case .share: return "quickShareEnabled" }
+        }
     }
 
     private static var hotKeyRefs: [UInt32: EventHotKeyRef] = [:]
@@ -191,6 +204,14 @@ enum QuickCapture {
 
     /// Seçimi yakalar; eyleme göre Notlarım'a kaydeder ya da açık cihazlara göndermek için paylaşım panelini açar.
     static func run(_ action: Action) {
+        // Paylaşımı aç/kapat: seçim yakalamaz, Erişilebilirlik izni gerekmez.
+        if action == .share {
+            let qs = QuickShare.shared
+            let wasOn = qs.running          // running ana kuyrukta sonradan güncellenir; önceki duruma göre bildir
+            qs.toggle()
+            HUD.show(wasOn ? L("Paylaşım kapatıldı", "Sharing turned off") : L("Paylaşım açıldı", "Sharing turned on"))
+            return
+        }
         guard !busy else { return }
         // Başka uygulamadan seçimi okumak / ⌘C göndermek için Erişilebilirlik izni gerekir.
         guard AXIsProcessTrusted() else {

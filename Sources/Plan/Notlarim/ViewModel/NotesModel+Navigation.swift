@@ -51,6 +51,11 @@ extension NotesModel {
         reload()
     }
 
+    /// Geri düğmesi etkin mi? (geri gidilecek bir ekran / klasör var mı)
+    var canGoBack: Bool {
+        txt != nil || searchQuery != nil || inlineRename || editMode || !stack.isEmpty
+    }
+
     func goBack() {
         if txt != nil { txtBack() }
         else if searchQuery != nil { exitSearch(false) }

@@ -29,13 +29,20 @@ for l in tr en; do
 done
 
 # Uygulama simgesi (AppIcon.png → .icns) ve menü çubuğu simgesi
-ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
-for s in 16 32 128 256 512; do
-  sips -z $s $s Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
-  sips -z $((s*2)) $((s*2)) Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
-done
-iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+# Hazır AppIcon.icns (tools/ ile üretilmiş, tüm boyutlar içinde) varsa onu kullan; yoksa AppIcon.png'den iconutil ile üret.
+if [ -f Resources/AppIcon.icns ]; then
+  cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+else
+  ICONSET="$(mktemp -d)/AppIcon.iconset"; mkdir -p "$ICONSET"
+  for s in 16 32 128 256 512; do
+    sips -z $s $s Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}.png" >/dev/null
+    sips -z $((s*2)) $((s*2)) Resources/AppIcon.png --out "$ICONSET/icon_${s}x${s}@2x.png" >/dev/null
+  done
+  iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
+fi
+[ -s "$APP/Contents/Resources/AppIcon.icns" ] || { echo "HATA: AppIcon.icns üretilemedi"; exit 1; }
 cp Resources/MenuIcon.png "$APP/Contents/Resources/MenuIcon.png"
+cp Resources/MenuIcon@3x.png "$APP/Contents/Resources/MenuIcon@3x.png"
 
 # Paylaş eklentisi (Safari Paylaş menüsü). Derlenemezse uygulama eklentisiz devam eder.
 if bash scripts/build_share.sh "$APP"; then
@@ -49,4 +56,6 @@ fi
 codesign --force --sign - "$APP"
 
 ditto -c -k --sequesterRsrc --keepParent "$APP" Plan-macOS.zip
+touch "$APP"      # Finder simge önbelleğini tazele
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" >/dev/null 2>&1 || true
 echo "Hazır: $APP  →  Uygulamalar klasörüne sürükle ve aç."

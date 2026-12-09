@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import Combine
 
 @main
 struct PlanApp: App {
@@ -54,32 +55,73 @@ private struct NotesRoot: View {
 }
 
 /// Menü çubuğu simgesi: uygulama ana simgesinin küçüğü (Resources/MenuIcon.png, 44px = 22pt @2x).
+/// Dosya bulunamaz / okunamazsa sistem simgesine düşer; simge hiçbir koşulda boş kalmaz.
 enum MenuIcon {
+    private static let size = NSSize(width: 20, height: 20)
+
     static let image: NSImage = {
-        let img = Bundle.main.url(forResource: "MenuIcon", withExtension: "png").flatMap { NSImage(contentsOf: $0) }
-            ?? NSImage(systemSymbolName: "magnifyingglass.circle", accessibilityDescription: "Notlarım")
-            ?? NSImage()
-        img.size = NSSize(width: 20, height: 20)
-        img.isTemplate = false      // renkli kalsın (ana simgenin küçüğü)
-        return img
+        let fromFile = ["MenuIcon@3x", "MenuIcon"].lazy
+            .compactMap { Bundle.main.url(forResource: $0, withExtension: "png") }
+            .compactMap { NSImage(contentsOf: $0) }
+            .first
+        if let img = fromFile, img.isValid {
+            img.size = size
+            img.isTemplate = false      // renkli kalsın (ana simgenin küçüğü)
+            return img
+        }
+        let sym = NSImage(systemSymbolName: "magnifyingglass.circle.fill", accessibilityDescription: "Notlarım")
+            ?? NSImage(size: size)
+        sym.isTemplate = true           // yedek simge menü çubuğu rengine uyar
+        return sym
+    }()
+
+    /// Paylaşım açıkken gösterilen kırmızı sürüm. Çizim işleyicisi (lazy) yerine hazır bitmap üretilir:
+    /// menü çubuğu düğmesi lazy görüntüyü bazı durumlarda boş çiziyordu.
+    static let redImage: NSImage = {
+        let base = image
+        let scale: CGFloat = 3
+        let px = Int(size.width * scale)
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let ctx = NSGraphicsContext(bitmapImageRep: rep) else { return base }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = ctx
+        let r = NSRect(x: 0, y: 0, width: CGFloat(px), height: CGFloat(px))
+        base.draw(in: r, from: .zero, operation: .sourceOver, fraction: 1)
+        NSColor(red: 1.0, green: 0.23, blue: 0.19, alpha: 1).setFill()
+        r.fill(using: .sourceAtop)      // yalnızca görünen pikseller kırmızıya boyanır
+        NSGraphicsContext.restoreGraphicsState()
+        let red = NSImage(size: size)
+        red.addRepresentation(rep)
+        red.isTemplate = false
+        return red
     }()
 }
 
-/// Menü çubuğu simgesi: tıklayınca alttaki arama çubuğu görünür, tekrar tıklayınca gizlenir.
-/// Sağ tık (veya ⌃-tık): Notlarım / Çık menüsü.
+/// Menü çubuğu simgesi: tıklayınca Notlarım ekranı açılır (tekrar tıklayınca kapanır).
+/// Paylaşım açıkken simge kırmızıdır. Sağ tık (veya ⌃-tık): kısayol / klasör / Çık menüsü.
 @MainActor
 final class StatusItemController: NSObject {
     static let shared = StatusItemController()
     private var item: NSStatusItem?
+    private var shareObserver: AnyCancellable?
 
     func install() {
         guard item == nil else { return }
         let it = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        it.button?.image = MenuIcon.image
+        it.button?.image = QuickShare.shared.running ? MenuIcon.redImage : MenuIcon.image
+        it.button?.imagePosition = .imageOnly
+        it.button?.imageScaling = .scaleProportionallyDown
+        it.isVisible = true
         it.button?.target = self
         it.button?.action = #selector(clicked)
         it.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item = it
+        // Paylaşım açılınca simge kırmızı, kapanınca normal olur.
+        shareObserver = QuickShare.shared.$running
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] on in self?.item?.button?.image = on ? MenuIcon.redImage : MenuIcon.image }
     }
 
     @objc private func clicked() {
@@ -100,22 +142,27 @@ final class StatusItemController: NSObject {
             let save = NSMenuItem(title: QuickCapture.Action.save.title + "   " + QuickCapture.display(.save),
                                   action: #selector(saveSelectionNow), keyEquivalent: "")
             save.target = self
+            let share = NSMenuItem(title: QuickCapture.Action.share.title + "   " + QuickCapture.display(.share),
+                                   action: #selector(toggleShareNow), keyEquivalent: "")
+            share.target = self
+            share.state = QuickShare.shared.running ? .on : .off      // açıkken yanında onay işareti
             let change = NSMenuItem(title: L("Kısayolları Değiştir…", "Change Shortcuts…"),
                                     action: #selector(changeShortcut), keyEquivalent: "")
             change.target = self
-            m.addItem(send); m.addItem(save); m.addItem(change); m.addItem(.separator())
+            m.addItem(send); m.addItem(save); m.addItem(share); m.addItem(change); m.addItem(.separator())
             m.addItem(rec); m.addItem(folder); m.addItem(.separator()); m.addItem(quit)
             item?.menu = m
             item?.button?.performClick(nil)
             item?.menu = nil
         } else {
-            FloatingBar.shared.toggle()
+            NotesWindow.toggle()
         }
     }
 
     /// Menüden elle tetikleme (kısayollarla aynı iş).
     @objc private func saveSelectionNow() { QuickCapture.run(.save) }
     @objc private func sendSelectionNow() { QuickCapture.run(.send) }
+    @objc private func toggleShareNow() { QuickCapture.run(.share) }
 
     /// Kısayolları değiştirme penceresi.
     @objc private func changeShortcut() { ShortcutSettings.shared.show() }
@@ -166,7 +213,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerShareExtension()
         Task { @MainActor in
             StatusItemController.shared.install()
-            FloatingBar.shared.show(focus: false)      // arama çubuğu varsayılan olarak sağ altta sabit açılır
             let failed = QuickCapture.apply()          // küresel kısayollar: Cihazlara Gönder / Notlarıma Kaydet
             if !failed.isEmpty {
                 HUD.show(L("Kaydedilemeyen kısayol: ", "Couldn't register: ") + failed.map { $0.title }.joined(separator: ", ")
@@ -176,8 +222,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if UserDefaults.standard.bool(forKey: "qsOn") { QuickShare.shared.start() }
     }
 
-    /// Dock/yeniden açma olayı Notlarım'ı kendiliğinden açmasın.
-    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool { false }
+    /// Uygulamaya tıklanınca (Finder/Spotlight'tan yeniden açma) Notlarım ekranı gelir.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        Task { @MainActor in NotesWindow.show() }
+        return false
+    }
 
     /// Pencere kapanınca uygulama çıkmaz; menü çubuğunda çalışmaya devam eder.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }

@@ -51,7 +51,7 @@ private final class RecorderView: NSView {
     }
 }
 
-/// Menü çubuğu simgesinden açılan "Kısayollar" penceresi: iki kısayol (Cihazlara Gönder, Notlarıma Kaydet).
+/// Menü çubuğu simgesinden açılan "Kısayollar" penceresi: üç kısayol (Cihazlara Gönder, Notlarıma Kaydet, Paylaşıma aç).
 /// Her biri için yeni tuşa basarak değiştirir, kapatır ya da sıfırlarsın.
 @MainActor
 final class ShortcutSettings: NSObject, NSWindowDelegate {
@@ -148,6 +148,7 @@ final class ShortcutSettings: NSObject, NSWindowDelegate {
             stack.trailingAnchor.constraint(equalTo: content.trailingAnchor)
         ])
         w.contentView = content
+        w.setContentSize(NSSize(width: 340, height: ceil(stack.fittingSize.height)))     // satır sayısına göre yükseklik
         window = w
     }
 

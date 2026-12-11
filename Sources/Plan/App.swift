@@ -99,8 +99,8 @@ enum MenuIcon {
     }()
 }
 
-/// Menü çubuğu simgesi: tıklayınca Notlarım ekranı açılır (tekrar tıklayınca kapanır).
-/// Paylaşım açıkken simge kırmızıdır. Sağ tık (veya ⌃-tık): kısayol / klasör / Çık menüsü.
+/// Menü çubuğu simgesi: tıklayınca paylaşım açılır (tekrar tıklayınca kapanır).
+/// Paylaşım açıkken simge kırmızıdır. Sağ tık (veya ⌃-tık): Notlarım / kısayol / klasör / Çık menüsü.
 @MainActor
 final class StatusItemController: NSObject {
     static let shared = StatusItemController()
@@ -128,6 +128,8 @@ final class StatusItemController: NSObject {
         let e = NSApp.currentEvent
         if e?.type == .rightMouseUp || e?.modifierFlags.contains(.control) == true {
             let m = NSMenu()
+            let notesItem = NSMenuItem(title: L("Notlarım", "My Notes"), action: #selector(toggleNotes), keyEquivalent: "")
+            notesItem.target = self
             let rec = NSMenuItem(title: L("Dosyalarım klasörü", "My Files Folder"), action: #selector(chooseSaveLocation), keyEquivalent: "")
             rec.target = self
             rec.toolTip = QuickShare.receiveDir.path
@@ -149,15 +151,20 @@ final class StatusItemController: NSObject {
             let change = NSMenuItem(title: L("Kısayolları Değiştir…", "Change Shortcuts…"),
                                     action: #selector(changeShortcut), keyEquivalent: "")
             change.target = self
+            m.addItem(notesItem); m.addItem(.separator())
             m.addItem(send); m.addItem(save); m.addItem(share); m.addItem(change); m.addItem(.separator())
             m.addItem(rec); m.addItem(folder); m.addItem(.separator()); m.addItem(quit)
             item?.menu = m
             item?.button?.performClick(nil)
             item?.menu = nil
         } else {
-            NotesWindow.toggle()
+            // Sol tık: Notlarım yerine doğrudan paylaşımı açar / kapatır.
+            QuickCapture.run(.share)
         }
     }
+
+    /// Sağ tık menüsünden Notlarım'ı açar / kapatır.
+    @objc private func toggleNotes() { NotesWindow.toggle() }
 
     /// Menüden elle tetikleme (kısayollarla aynı iş).
     @objc private func saveSelectionNow() { QuickCapture.run(.save) }

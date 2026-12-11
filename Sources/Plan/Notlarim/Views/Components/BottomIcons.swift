@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Alt çubukta soldaki halka düğmesinin sağında duran simgeler. Eşitle, yenile, tarayıcı seçimi ve üst klasör.
+/// Alt çubukta soldaki halka düğmesinin sağında duran simgeler: üst klasör ve tarayıcı seçimi.
 struct BottomIcons: View {
     @EnvironmentObject var m: NotesModel
 
@@ -9,10 +9,7 @@ struct BottomIcons: View {
             // Geri / üst klasör: tüm ekranlarda (liste, arama sonuçları, düzenleme) halkanın hemen sağında durur.
             BackButton()
             if m.searchQuery == nil {
-                SyncButton()
-                IconBtn(MI.refresh, help: L("Yenile (⌘R)", "Refresh (⌘R)")) { m.refresh() }
                 BrowserButton()
-                IconBtn(MI.createNewFolder, help: L("Yeni klasör (⇧⌘N)", "New folder (⇧⌘N)")) { m.sheet = .folder }
             }
         }
     }

@@ -91,13 +91,14 @@ struct MainView: View {
                 .foregroundStyle(NT.onSurface)
                 .lineLimit(4).truncationMode(.tail)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            // Üç nokta ve sağındaki boşluk: tek tıkla menü (Sabitle / Düzenle / Taşı / Paylaş / Sil). Sabitlenmiş öğede kırmızı.
+            // Üç nokta ve sağındaki boşluk: tek tıkla menü (Sabitle / Düzenle / Taşı / Yeni klasör / Paylaş / Sil). Sabitlenmiş öğede kırmızı.
             // SwiftUI Menu + saydam etiket macOS'ta tıklamayı almıyordu; menü doğrudan NSMenu ile açılır.
             Button {
                 RowMenu.show([
                     (pinLabel, { m.togglePin(targets) }),
                     (L("Düzenle", "Edit"), { m.beginRename(e) }),
                     (L("Taşı", "Move"), { m.beginMove(targets) }),
+                    (L("Yeni klasör", "New folder"), { m.sheet = .folder }),
                     (L("Paylaş", "Share"), { m.shareEntries(targets) }),
                     (L("Sil", "Delete"), { m.deleteNow(targets) }),
                 ])
@@ -123,6 +124,7 @@ struct MainView: View {
             Button(pinLabel) { m.togglePin(targets) }
             Button(L("Düzenle", "Edit")) { m.beginRename(e) }
             Button(L("Taşı", "Move")) { m.beginMove(targets) }
+            Button(L("Yeni klasör", "New folder")) { m.sheet = .folder }
             Button(L("Paylaş", "Share")) { m.shareEntries(targets) }
             Button(L("Sil", "Delete")) { m.deleteNow(targets) }
         }

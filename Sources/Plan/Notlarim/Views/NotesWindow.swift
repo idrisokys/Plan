@@ -8,7 +8,8 @@ enum NotesWindow {
 
     /// Pencereyi kullanıcı mı açtı? `Window` sahnesi uygulama açılırken kendiliğinden görünürse
     /// `WindowDock` onu hemen kapatır; menü çubuğu uygulaması açılışta pencere göstermez.
-    static var requested = false
+    /// Uygulama açılınca Notlarım görünsün diye başlangıç değeri true.
+    static var requested = true
 
     /// SwiftUI'nin pencere açma eylemi (sahne ya da menü görünümü ilk göründüğünde saklanır);
     /// AppDelegate gibi SwiftUI dışı yerlerden de pencere açabilmek için.

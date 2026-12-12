@@ -12,7 +12,7 @@ struct NotesContentView: View {
         .background(NT.bg)
         .preferredColorScheme(.dark)   // Android Notlarım ekranı gibi her zaman koyu
         .background(WindowDock())
-        .onAppear { m.reload(); m.installReorderMonitors() }
+        .onAppear { m.reload() }
         // Uygulamaya her dönüşte liste kendiliğinden yenilenir.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in m.reload() }
         .onExitCommand { m.goBack() }

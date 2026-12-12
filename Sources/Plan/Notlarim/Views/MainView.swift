@@ -46,7 +46,7 @@ struct MainView: View {
 
     @ViewBuilder
     private var listView: some View {
-        ScrollViewReader { proxy in
+        ScrollViewReader { _ in
             ScrollView {
                 LazyVStack(spacing: 0) {
                     ForEach(m.list) { e in
@@ -57,9 +57,6 @@ struct MainView: View {
                         .id(e.key)
                     }
                 }
-            }
-            .onChange(of: m.revealTick) { _ in
-                if let k = m.revealKey { proxy.scrollTo(k) }   // taşınan satır görünür kalsın
             }
             .overlay {
                 if m.loaded != nil && m.list.isEmpty {

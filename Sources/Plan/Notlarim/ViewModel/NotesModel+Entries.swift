@@ -15,7 +15,7 @@ extension NotesModel {
     }
 
     func toggleEdit() {
-        if txt != nil { txtStartEdit(); return }   // .txt açıkken ⌘E metni düzenler
+        if txt != nil { return }   // .txt açıkken kısayol çalışmaz
         cancelRename()
         editMode.toggle()
         selected = []

@@ -95,12 +95,9 @@ final class NotesModel: ObservableObject {
     /// Tüm dosya işlemleri sıralı yapılır.
     private let queue = DispatchQueue(label: "plan.io")
 
-    // Arama / sıra değiştirme
-    private(set) lazy var reorderInput = ReorderInput(model: self)
+    // Arama
     var searchFlag: CancelFlag?
     /// Son taşınan satır: liste bu satırı görünür tutmak için kaydırılır.
-    @Published var revealKey: String? = nil
-    @Published var revealTick = 0
 
     var current: URL? { stack.last?.url ?? root }
     var list: [Entry] { loaded ?? [] }

@@ -61,12 +61,11 @@ struct TxtView: View {
                 Spacer(minLength: 0)
             } else {
                 if m.txtEditing {
-                    IconBtn(MI.save, tint: NT.primary, help: L("Kaydet (⌘S)", "Save (⌘S)"), box: ToolbarMetrics.box) { m.txtSave() }
-                        .keyboardShortcut("s", modifiers: .command)
+                    IconBtn(MI.save, tint: NT.primary, help: L("Kaydet", "Save"), box: ToolbarMetrics.box) { m.txtSave() }
                         .disabled(m.txtSaving)
                 } else {
-                    IconBtn(MI.edit, help: L("Düzenle (⌘E)", "Edit (⌘E)"), box: ToolbarMetrics.box) { m.txtStartEdit() }
-                    IconBtn(MI.search, help: L("Ara (⌘F)", "Search (⌘F)"), box: ToolbarMetrics.box) { m.txtSearching = true }
+                    IconBtn(MI.edit, help: L("Düzenle", "Edit"), box: ToolbarMetrics.box) { m.txtStartEdit() }
+                    IconBtn(MI.search, help: L("Ara", "Search"), box: ToolbarMetrics.box) { m.txtSearching = true }
                 }
                 IconBtn(MI.contentCopy, help: L("Kopyala", "Copy"), box: ToolbarMetrics.box) {
                     NSPasteboard.general.clearContents()

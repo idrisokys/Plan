@@ -5,8 +5,8 @@ extension NotesModel {
     // MARK: - Arama
 
     func startSearch() {
-        // .txt açıkken ⌘F metnin içinde arar
-        if txt != nil { if !txtEditing { txtSearching = true }; return }
+        // .txt açıkken kısayol çalışmaz (liste araması)
+        if txt != nil { return }
         let q = linkText.trimmed
         guard !q.isEmpty else { return }
         NSApp.keyWindow?.makeFirstResponder(nil)

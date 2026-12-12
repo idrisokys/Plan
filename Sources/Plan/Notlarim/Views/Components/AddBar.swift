@@ -57,7 +57,7 @@ struct EditModeButton: View {
         }
         .frame(width: 34, height: 34)
         .contentShape(Rectangle())
-        .help(m.editMode ? L("Düzenlemeyi bitir (⌘E)", "Done editing (⌘E)") : L("Düzenleme modu: satırları seç, sırala (⌘E)", "Edit mode: select and reorder rows (⌘E)"))
+        .help(m.editMode ? L("Düzenlemeyi bitir (⌘E)", "Done editing (⌘E)") : L("Düzenleme modu: satırları seç (⌘E)", "Edit mode: select rows (⌘E)"))
         .onTapGesture { m.toggleEdit() }
     }
 }

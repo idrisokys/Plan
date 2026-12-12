@@ -9,12 +9,18 @@ on:
 permissions:
   contents: write      # main'e commit gelince Release oluşturabilmesi için
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: macos-latest   # Swift 6.2 (Xcode 26+) gerekir: Package.swift tools-version 6.2
     steps:
       - name: Kodu çek
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # "Full Changelog" için önceki etiketler gerekir
 
       - name: Xcode seç (Swift 6.2 için Xcode 26+)
         uses: maxim-lobanov/setup-xcode@v1
@@ -68,12 +74,16 @@ jobs:
           source version.env
           echo "tag=v${MARKETING_VERSION}.${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
 
+      - name: Commit konusunu al
+        id: msg
+        run: echo "subject=$(git log -1 --pretty=%s)" >> "$GITHUB_OUTPUT"
+
       - name: Release oluştur (her push'ta)
         if: steps.ver.outputs.tag != ''
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
-          name: Plan ${{ steps.ver.outputs.tag }}
+          name: ${{ steps.msg.outputs.subject }}   # başlık = commit konusu
           target_commitish: ${{ github.sha }}
           generate_release_notes: true
           make_latest: true

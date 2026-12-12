@@ -88,7 +88,7 @@ final class QuickShare: ObservableObject {
         guard let s = RustShare.Server(recvDir: Self.receiveDir, linkRoot: NotesStore.root,
                                        onEvent: { [weak self] e in self?.handle(e) }) else {
             DispatchQueue.main.async {
-                self.message = "Paylaşım açılamadı"
+                self.message = L("Paylaşım açılamadı", "Could not start sharing")
                 self.startFailed = true
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.startFailed = false }
             }
@@ -287,7 +287,7 @@ final class QuickShare: ObservableObject {
         let first = files[0].lastPathComponent
         DispatchQueue.main.async {
             self.sendingTo.insert(d.id)
-            let sendingText = files.count == 1 ? "Gönderiliyor: \(first)" : "Gönderiliyor: \(files.count) dosya → \(d.name)"
+            let sendingText = files.count == 1 ? L("Gönderiliyor: \(first)", "Sending: \(first)") : L("Gönderiliyor: \(files.count) dosya → \(d.name)", "Sending \(files.count) files → \(d.name)")
             self.info = QSInfo(kind: .sending, text: sendingText)
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
@@ -300,14 +300,14 @@ final class QuickShare: ObservableObject {
             if okCount == 0 { Self.forgetAddress(d); okCount = attempt() }     // saklanan adres eskimiş olabilir: bir kez yeniden çöz
             DispatchQueue.main.async { self.sendingTo.remove(d.id) }
             if okCount == files.count {
-                post(.sent, files.count == 1 ? "Gönderildi: \(first) → \(d.name)" : "\(okCount) dosya gönderildi → \(d.name)")
+                post(.sent, files.count == 1 ? L("Gönderildi: \(first) → \(d.name)", "Sent: \(first) → \(d.name)") : L("\(okCount) dosya gönderildi → \(d.name)", "\(okCount) files sent → \(d.name)"))
                 flash([d.id], ok: true)
                 // Paylaşım bitince Hızlı Paylaş kendiliğinden kapanır (başka gönderim sürmüyorsa)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [self] in
                     if sendingTo.isEmpty { stop() }
                 }
             } else {
-                post(.failed, "Gönderilemedi (\(files.count - okCount) dosya) → \(d.name)")
+                post(.failed, L("Gönderilemedi (\(files.count - okCount) dosya) → \(d.name)", "Could not send (\(files.count - okCount) files) → \(d.name)"))
                 flash([d.id], ok: false)
             }
         }
@@ -360,9 +360,9 @@ final class QuickShare: ObservableObject {
 
     private func handle(_ e: RustShare.Event) {
         switch e {
-        case .receiving(let n): post(.receiving, "Alınıyor: \(n)")
-        case .received(let n, let folder): post(.received, "Alındı: \(n)", folder: folder); flashAll(ok: true)
-        case .failed(let n): post(.failed, "Alma yarım kaldı: \(n)"); flashAll(ok: false)
+        case .receiving(let n): post(.receiving, L("Alınıyor: \(n)", "Receiving: \(n)"))
+        case .received(let n, let folder): post(.received, L("Alındı: \(n)", "Received: \(n)"), folder: folder); flashAll(ok: true)
+        case .failed(let n): post(.failed, L("Alma yarım kaldı: \(n)", "Transfer incomplete: \(n)")); flashAll(ok: false)
         case .notesChanged:
             // Eşitleme ~/Link içeriğini değiştirdi: açık Notlarım penceresi listeyi yeniler.
             DispatchQueue.main.async { NotificationCenter.default.post(name: .notesChangedBySync, object: nil) }

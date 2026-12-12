@@ -17,6 +17,11 @@ swiftc -parse-as-library -O -module-name PlanShare \
   -Xlinker -e -Xlinker _NSExtensionMain \
   ShareExtension/ShareViewController.swift -o "$X/Contents/MacOS/PlanShare"
 cp ShareExtension/Info.plist "$X/Contents/Info.plist"
+# Paylaş menüsündeki ad: Türkçe "Notlarım" / İngilizce "My Notes"
+for l in tr en; do
+  mkdir -p "$X/Contents/Resources/$l.lproj"
+  cp "ShareExtension/$l.lproj/InfoPlist.strings" "$X/Contents/Resources/$l.lproj/"
+done
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $MARKETING_VERSION" "$X/Contents/Info.plist"
 /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $BUILD_NUMBER" "$X/Contents/Info.plist"
 codesign --force --sign - --entitlements ShareExtension/Share.entitlements "$X"

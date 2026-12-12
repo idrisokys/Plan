@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// Android'deki Notlarım ekranı: üstte başlık + klasör / U / D / yenile, ortada liste, altta ekleme çubuğu.
+/// Android'deki Notlarım ekranı: üstte kısa bilgi satırı, ortada liste, altta ekleme çubuğu.
 struct MainView: View {
     @EnvironmentObject var m: NotesModel
     private let menuPad: CGFloat = 8      // üç noktanın sağındaki boşluk da menüyü açar

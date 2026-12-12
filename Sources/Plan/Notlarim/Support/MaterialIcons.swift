@@ -47,7 +47,6 @@ enum MI {
     static let edit = "M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"
     static let arrowUp = "M7.41,15.41L12,10.83l4.59,4.58L18,14l-6,-6 -6,6z"
     static let arrowDown = "M7.41,8.59L12,13.17l4.59,-4.58L18,10l-6,6 -6,-6 1.41,-1.41z"
-    static let pin = "M16,9V4l1,0c0.55,0 1,-0.45 1,-1v0c0,-0.55 -0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3v0c0,0.55 0.45,1 1,1l1,0v5c0,1.66 -1.34,3 -3,3h0v2h5.97v7l1,1l1,-1v-7H19v-2h0C17.34,12 16,10.66 16,9z"
 }
 
 /// SVG yol verisini (M L H V C S Q T Z; büyük/küçük harf) 24 × 24 alanından verilen kareye ölçekleyen şekil.
@@ -213,21 +212,6 @@ struct IconBtn: View {
         }
         .buttonStyle(.plain)
         .help(help)
-    }
-}
-
-/// Sağ üstteki "her zaman üstte" raptiyesi; araç çubuğunda diğer simgelerle aynı sıraya girer.
-struct PinWindowButton: View {
-    @EnvironmentObject var m: NotesModel
-    var box: CGFloat = ToolbarMetrics.box
-    var body: some View {
-        IconBtn(MI.pin, tint: m.alwaysOnTop ? NT.primary : NT.onSurfaceVariant.opacity(0.7),
-                help: m.alwaysOnTop
-                    ? L("Her zaman üstte: açık (kapatmak için tıkla)", "Always on top: on (click to turn off)")
-                    : L("Her zaman üstte: kapalı (açmak için tıkla)", "Always on top: off (click to turn on)"),
-                box: box) {
-            m.alwaysOnTop.toggle()
-        }
     }
 }
 

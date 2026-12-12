@@ -9,7 +9,7 @@ All three speak the same local-network protocol (*QuickShare*, implemented once 
 
 | App | Runs on | What it is |
 |---|---|---|
-| **Plan** | macOS 14.6+, Apple Silicon | Menu-bar search, quick note/link capture, a full "Notes" window, and Quick Share |
+| **Plan** | macOS 14.6+, Apple Silicon | Menu-bar quick note/link capture (⌃⌥N), a My Notes window, global shortcuts and Quick Share |
 | **MyLauncher** (MyL) | Android 10+ (API 29), arm64-v8a | Phone launcher with a notes/links folder ("Notlarım"), gallery, files and Quick Share |
 | **ATV Basic** | Android TV 8.0+ (API 26), arm64-v8a / armeabi-v7a | Minimal TV launcher: wallpaper, clock, 6 favourite apps, file manager and Quick Share |
 
@@ -22,8 +22,8 @@ All three speak the same local-network protocol (*QuickShare*, implemented once 
 | **MyLauncher ⇄ ATV Basic** | ✅ both ways | — (disabled on TV) | — |
 
 ### Plan ⇄ MyLauncher — the "full" pair
-- **Auto-sync:** while Quick Share is on, Plan keeps `~/Link` identical to the phone's `Link` folder. It syncs ~2 s after a device appears, again if it reappears, and stays silent when nothing differs. On Android the scan runs when the service starts and whenever the network changes.
-- **Three sync modes** (manual ⇄ button on the Mac): *this device wins*, *other device wins*, *make both the same*. Only the first two can delete.
+- **Auto-sync:** while Quick Share is on, Plan syncs once with a device about 2 s after it appears (and again if it reappears). Each device sends its own `Link` files; on the other side they go into a folder named after the sender. On Android the scan runs when the service starts and whenever the network changes.
+- **Deletion:** an item you delete on one device is also removed from that device's folder on the other; a device's own files are never touched.
 - **Send files:** from Plan with **⌃⌥S** or Finder → Share → *Notlarım*; from MyLauncher with its Share popup. Folders are zipped on the way.
 - **Clipboard:** while sharing is on, text/links copied on the Mac are placed on the phone's clipboard.
 
@@ -35,7 +35,7 @@ All three speak the same local-network protocol (*QuickShare*, implemented once 
 ## Quick start
 1. Put all devices on the **same Wi-Fi / LAN**.
 2. Turn sharing **on** on each device:
-   - Plan: antenna button in the menu-bar panel (or **⌃⌥P**) — the icon turns red when active.
+   - Plan: left-click the menu bar icon (or **⌃⌥P**) — the icon turns red when active.
    - MyLauncher: Quick Share toggle (service starts, device is announced).
    - ATV Basic: share icon next to Settings turns sky-blue.
 3. Send: pick a device in the list (Mac / phone) or use *Share → Send to open devices* (TV).

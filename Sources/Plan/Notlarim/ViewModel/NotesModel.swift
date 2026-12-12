@@ -38,13 +38,6 @@ final class NotesModel: ObservableObject {
     /// ⋮ menüsindeki "Düzenle": yalnızca o satırın adı alttaki alanda düzenlenir; seçim modu açılmaz.
     @Published var inlineRename = false
 
-    // Pencere her zaman üstte mi? Varsayılan: hayır. Sağ üstteki raptiye düğmesiyle değişir; kalıcıdır.
-    @Published var alwaysOnTop: Bool = UserDefaults.standard.bool(forKey: "alwaysOnTop") {
-        didSet {
-            UserDefaults.standard.set(alwaysOnTop, forKey: "alwaysOnTop")
-            NotesWindow.window?.level = alwaysOnTop ? .floating : .normal
-        }
-    }
     // Linkler hangi tarayıcıyla açılsın? Alt çubuktaki tarayıcı simgesiyle değişir; kalıcıdır.
     @Published var linkBrowser: LinkBrowser = LinkBrowser(rawValue: UserDefaults.standard.string(forKey: "linkBrowser") ?? "") ?? .safari {
         didSet { UserDefaults.standard.set(linkBrowser.rawValue, forKey: "linkBrowser") }

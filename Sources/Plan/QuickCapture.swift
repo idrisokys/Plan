@@ -205,11 +205,9 @@ enum QuickCapture {
     /// Seçimi yakalar; eyleme göre Notlarım'a kaydeder ya da açık cihazlara göndermek için paylaşım panelini açar.
     static func run(_ action: Action) {
         // Paylaşımı aç/kapat: seçim yakalamaz, Erişilebilirlik izni gerekmez.
+        // Bildirim yok: durum menü çubuğu simgesinin renginden anlaşılır.
         if action == .share {
-            let qs = QuickShare.shared
-            let wasOn = qs.running          // running ana kuyrukta sonradan güncellenir; önceki duruma göre bildir
-            qs.toggle()
-            HUD.show(wasOn ? L("Paylaşım kapatıldı", "Sharing turned off") : L("Paylaşım açıldı", "Sharing turned on"))
+            QuickShare.shared.toggle()
             return
         }
         guard !busy else { return }

@@ -63,13 +63,8 @@ struct QuickShareSheet: View {
         .frame(width: 340)
         .background(NT.dialog)
         .onAppear {
-            qs.info = nil
             qs.ensureRunning()          // "Hızlı Paylaş kapalı" ekranı yok: kendiliğinden açılır, cihazlar aranır
             armSearchTimeout()
-        }
-        .onChange(of: qs.info) { i in
-            // Gönderim bitince pencere kısa süre sonra kapanır
-            if i?.kind == .sent { DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { close() } }
         }
     }
 

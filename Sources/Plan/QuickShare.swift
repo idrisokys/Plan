@@ -12,40 +12,14 @@ struct QSDevice: Identifiable, Hashable {
     let endpoint: NWEndpoint
 }
 
-/// Paylaşım ekranındaki bilgi satırı (bildirim yok; yalnızca panelde gösterilir).
-struct QSInfo: Equatable {
-    enum Kind { case sending, sent, receiving, received, failed }
-    var kind: Kind
-    var text: String
-    var folder: URL? = nil      // alınan dosyanın kaydedildiği klasör (satıra tıklayınca açılır)
-    var icon: String {
-        switch kind {
-        case .sending: return "arrow.up.circle"
-        case .sent: return "checkmark.circle"
-        case .receiving: return "arrow.down.circle"
-        case .received: return "arrow.down.circle.fill"
-        case .failed: return "exclamationmark.triangle"
-        }
-    }
-}
-
 extension Notification.Name { static let notesChangedBySync = Notification.Name("notesChangedBySync") }
 
 final class QuickShare: ObservableObject {
     static let shared = QuickShare()
     @Published var running = false
-    @Published var message = ""
-    @Published var info: QSInfo?        // son gönderme / alma durumu (paylaşım ekranında tek satır)
     @Published var devices: [QSDevice] = []
     @Published var sendingTo = Set<String>()
-    @Published var syncing = false
-    /// Cihaz satırındaki klasör simgesinin kısa süreli rengi: true = yeşil (olumlu), false = kırmızı (olumsuz). Bildirim yerine bu gösterilir.
-    @Published var folderState: [String: Bool] = [:]
-    /// Eşitleme (elle ve otomatik) sonucu: "ON" yazısının kısa süreli rengi. true = yeşil, false = kırmızı, nil = normal.
-    @Published var syncState: Bool?
-    private var syncReset: DispatchWorkItem?
-    @Published var startFailed = false          // paylaşım açılamadı: kısa süre kırmızı (anten simgesi)
-    private var folderResets: [String: DispatchWorkItem] = [:]
+    private var syncing = false
 
     // Pano → telefon: paylaşım açık olduğu sürece Mac'te kopyalanan her metin/bağlantı bulunan Android cihazların panosuna da kopyalanır.
     private var clipText: String?                   // en son gönderilecek pano metni
@@ -86,12 +60,11 @@ final class QuickShare: ObservableObject {
         RustShare.setLanguage()
         // Alma sunucusu Rust'ta; Bonjour yalnızca onun portunu duyurur.
         guard let s = RustShare.Server(recvDir: Self.receiveDir, linkRoot: NotesStore.root,
-                                       onEvent: { [weak self] e in self?.handle(e) }) else {
-            DispatchQueue.main.async {
-                self.message = L("Paylaşım açılamadı", "Could not start sharing")
-                self.startFailed = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { self.startFailed = false }
-            }
+                                       onNotesChanged: {
+            // Eşitleme ~/Link içeriğini değiştirdi: açık Notlarım penceresi listeyi yeniler.
+            DispatchQueue.main.async { NotificationCenter.default.post(name: .notesChangedBySync, object: nil) }
+        }) else {
+            NSLog("[Plan] paylaşım açılamadı")
             return
         }
         server = s
@@ -125,7 +98,7 @@ final class QuickShare: ObservableObject {
         let fresh = devices.filter { !autoSynced.contains($0.id) }
         guard !fresh.isEmpty else { return }
         fresh.forEach { autoSynced.insert($0.id) }
-        sync(with: fresh, auto: true)
+        sync(with: fresh)
     }
 
     func stop() {
@@ -139,7 +112,6 @@ final class QuickShare: ObservableObject {
             self.running = false
             self.devices = []
             self.autoSynced = []; self.autoPending = false
-            self.info = nil
         }
     }
 
@@ -284,11 +256,8 @@ final class QuickShare: ObservableObject {
     /// `toLink` true: karşı cihazın Link klasörüne, false: indirme (Download) klasörüne.
     func send(_ files: [URL], to d: QSDevice, toLink: Bool = false) {
         guard !files.isEmpty else { return }
-        let first = files[0].lastPathComponent
         DispatchQueue.main.async {
             self.sendingTo.insert(d.id)
-            let sendingText = files.count == 1 ? L("Gönderiliyor: \(first)", "Sending: \(first)") : L("Gönderiliyor: \(files.count) dosya → \(d.name)", "Sending \(files.count) files → \(d.name)")
-            self.info = QSInfo(kind: .sending, text: sendingText)
         }
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             let linkRoot = NotesStore.root
@@ -300,15 +269,12 @@ final class QuickShare: ObservableObject {
             if okCount == 0 { Self.forgetAddress(d); okCount = attempt() }     // saklanan adres eskimiş olabilir: bir kez yeniden çöz
             DispatchQueue.main.async { self.sendingTo.remove(d.id) }
             if okCount == files.count {
-                post(.sent, files.count == 1 ? L("Gönderildi: \(first) → \(d.name)", "Sent: \(first) → \(d.name)") : L("\(okCount) dosya gönderildi → \(d.name)", "\(okCount) files sent → \(d.name)"))
-                flash([d.id], ok: true)
                 // Paylaşım bitince Hızlı Paylaş kendiliğinden kapanır (başka gönderim sürmüyorsa)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [self] in
                     if sendingTo.isEmpty { stop() }
                 }
             } else {
-                post(.failed, L("Gönderilemedi (\(files.count - okCount) dosya) → \(d.name)", "Could not send (\(files.count - okCount) files) → \(d.name)"))
-                flash([d.id], ok: false)
+                NSLog("[Plan] gönderilemedi: %d dosya → %@", files.count - okCount, d.name)
             }
         }
     }
@@ -319,15 +285,11 @@ final class QuickShare: ObservableObject {
     /// `Host.current()` yavaştır (ağ adı sorgusu yapabilir); bir kez okunur.
     static let deviceName: String = Host.current().localizedName ?? "Mac"
 
-    /// Paylaşım ekranındaki ⇄ simgesi: açık cihazlarla ~/Link klasörünü eşitler. Bu Mac'in dosyaları karşıda kendi adlı
-    /// klasörüne, karşıdakilerin dosyaları burada onların adlı klasörüne gider; hiçbir şey silinmez ya da taşınmaz.
-    /// `auto`: açılıştaki otomatik eşitleme; sonucu "ON" yazısının rengi gösterir (başarılı yeşil, hata kırmızı).
-    func sync(with devices: [QSDevice], auto: Bool = false) {
-        guard !syncing else { return }
-        guard !devices.isEmpty else { if !auto { post(.failed, L("Açık cihaz bulunamadı", "No open device found")); flashSync(ok: false) }; return }
+    /// Açık cihazlarla ~/Link klasörünü eşitler (yalnızca otomatik). Bu Mac'in dosyaları karşıda kendi adlı klasörüne,
+    /// karşıdakilerin dosyaları burada onların adlı klasörüne gider. Bu Mac'te silinen öğe karşıdaki klasörümüzden de silinir.
+    private func sync(with targets: [QSDevice]) {
+        guard !syncing, !targets.isEmpty else { return }
         syncing = true
-        if !auto { post(.sending, L("Eşitleniyor…", "Syncing…")) }
-        let targets = devices
         DispatchQueue.global(qos: .userInitiated).async { [self] in
             var peers: [(name: String, addr: String)] = []
             var errs: [String] = []
@@ -346,59 +308,11 @@ final class QuickShare: ObservableObject {
             if !ok { for d in targets { Self.forgetAddress(d) } }
             DispatchQueue.main.async {
                 self.syncing = false
-                if auto && !ok { self.autoSynced.subtract(targets.map { $0.id }) }   // başarısız: sonraki cihaz listesi güncellemesinde yeniden dener
+                if !ok { self.autoSynced.subtract(targets.map { $0.id }) }   // başarısız: sonraki cihaz listesi güncellemesinde yeniden dener
                 NotificationCenter.default.post(name: .notesChangedBySync, object: nil)
             }
-            NSLog("[Plan] otomatik=%d ok=%d moved=%d: %@", auto ? 1 : 0, ok ? 1 : 0, moved ? 1 : 0, text)
-            if auto && ok && !moved { flashSync(ok: true); return }   // otomatik, aktarılacak bir şey yoktu: bilgi satırı yok, ama "ON" yeşil olur
-            post(ok ? .sent : .failed, text)
-            flashSync(ok: ok)                                  // sonuç "ON" yazısının rengiyle gösterilir
+            NSLog("[Plan] eşitleme ok=%d moved=%d: %@", ok ? 1 : 0, moved ? 1 : 0, text)
         }
     }
 
-    // MARK: Rust olayları
-
-    private func handle(_ e: RustShare.Event) {
-        switch e {
-        case .receiving(let n): post(.receiving, L("Alınıyor: \(n)", "Receiving: \(n)"))
-        case .received(let n, let folder): post(.received, L("Alındı: \(n)", "Received: \(n)"), folder: folder); flashAll(ok: true)
-        case .failed(let n): post(.failed, L("Alma yarım kaldı: \(n)", "Transfer incomplete: \(n)")); flashAll(ok: false)
-        case .notesChanged:
-            // Eşitleme ~/Link içeriğini değiştirdi: açık Notlarım penceresi listeyi yeniler.
-            DispatchQueue.main.async { NotificationCenter.default.post(name: .notesChangedBySync, object: nil) }
-        }
-    }
-
-    /// Bildirim (HUD) yok: sonuç, cihaz satırındaki klasör simgesinin rengiyle gösterilir (olumlu yeşil, olumsuz kırmızı; 3 sn).
-    func flash(_ ids: [String], ok: Bool) {
-        DispatchQueue.main.async {
-            for id in ids {
-                self.folderState[id] = ok
-                self.folderResets[id]?.cancel()
-                let w = DispatchWorkItem { [weak self] in self?.folderState[id] = nil }
-                self.folderResets[id] = w
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
-            }
-        }
-    }
-
-    /// Eşitleme sonucu: "ON" yazısı 3 sn yeşil (başarılı) ya da kırmızı (başarısız) olur.
-    func flashSync(ok: Bool) {
-        DispatchQueue.main.async {
-            self.syncState = ok
-            self.syncReset?.cancel()
-            let w = DispatchWorkItem { [weak self] in self?.syncState = nil }
-            self.syncReset = w
-            DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: w)
-        }
-    }
-
-    /// Alma olaylarında gönderen cihaz bilinmez: listedeki tüm cihaz simgeleri renklenir.
-    func flashAll(ok: Bool) {
-        DispatchQueue.main.async { self.flash(self.devices.map { $0.id }, ok: ok) }
-    }
-
-    func post(_ kind: QSInfo.Kind, _ s: String, folder: URL? = nil) {
-        DispatchQueue.main.async { self.info = QSInfo(kind: kind, text: s, folder: folder) }
-    }
 }

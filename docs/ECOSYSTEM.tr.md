@@ -9,7 +9,7 @@
 
 | Uygulama | Çalıştığı yer | Ne işe yarar |
 |---|---|---|
-| **Plan** | macOS 14.6+, Apple Silicon | Menü çubuğunda arama, hızlı not/link ekleme, tam pencere "Notlarım" ve Hızlı Paylaş |
+| **Plan** | macOS 14.6+, Apple Silicon | Menü çubuğunda hızlı not/link ekleme (⌃⌥N), Notlarım penceresi, küresel kısayollar ve Hızlı Paylaş |
 | **MyLauncher** (MyL) | Android 10+ (API 29), arm64-v8a | Notlar/linkler klasörü ("Notlarım"), galeri, dosyalar ve Hızlı Paylaş olan telefon launcher'ı |
 | **ATV Basic** | Android TV 8.0+ (API 26), arm64-v8a / armeabi-v7a | Sade TV launcher'ı: duvar kağıdı, saat, 6 favori uygulama, dosya yöneticisi ve Hızlı Paylaş |
 
@@ -22,8 +22,8 @@
 | **MyLauncher ⇄ ATV Basic** | ✅ çift yönlü | — (TV'de kapalı) | — |
 
 ### Plan ⇄ MyLauncher — "tam" çift
-- **Otomatik eşitleme:** Hızlı Paylaş açıkken Plan, `~/Link` klasörünü telefondaki `Link` klasörüyle aynı tutar. Cihaz göründükten ~2 sn sonra eşitler, kaybolup yeniden görünürse tekrar eşitler, fark yoksa sessiz kalır. Android'de tarama servis başlayınca ve ağ değişince çalışır.
-- **Üç eşitleme modu** (Mac'te ⇄ düğmesi): *Bu cihaza göre*, *Karşıdaki cihaza göre*, *İki cihazda aynı olsun*. Yalnızca ilk ikisi siler.
+- **Otomatik eşitleme:** Hızlı Paylaş açıkken Plan, görünen cihazla ~2 sn sonra bir kez eşitlenir (kaybolup yeniden görünürse tekrar). Her cihaz kendi `Link` dosyalarını gönderir; karşı tarafta bunlar gönderenin adını taşıyan klasöre yazılır. Android'de tarama servis başlayınca ve ağ değişince çalışır.
+- **Silme:** bir cihazda sildiğin öğe, diğerindeki o cihaz adlı klasörden de silinir; cihazın kendi dosyalarına dokunulmaz.
 - **Dosya gönderme:** Plan'dan **⌃⌥S** ya da Finder → Paylaş → *Notlarım*; MyLauncher'dan Paylaş penceresi. Klasörler yolda zip'lenir.
 - **Pano:** paylaşım açıkken Mac'te kopyalanan metin/link telefonun panosuna da kopyalanır.
 
@@ -35,7 +35,7 @@
 ## Hızlı başlangıç
 1. Tüm cihazları **aynı Wi-Fi / yerel ağa** al.
 2. Her cihazda paylaşımı **aç**:
-   - Plan: menü çubuğu panelindeki anten düğmesi (ya da **⌃⌥P**) — açıkken simge kırmızı olur.
+   - Plan: menü çubuğu simgesine sol tık (ya da **⌃⌥P**) — açıkken simge kırmızı olur.
    - MyLauncher: Hızlı Paylaş anahtarı (servis başlar, cihaz duyurulur).
    - ATV Basic: Ayarlar simgesinin yanındaki paylaşım simgesi gök mavisi olur.
 3. Gönder: listeden cihazı seç (Mac / telefon) ya da *Paylaş → Açık cihazlara gönder* (TV).

@@ -41,16 +41,9 @@ enum RustShare {
 
     // MARK: Alma sunucusu
 
-    enum Event {
-        case receiving(String)
-        case received(String, folder: URL)
-        case failed(String)
-        case notesChanged
-    }
-
     private final class Box {
-        let on: (Event) -> Void
-        init(_ on: @escaping (Event) -> Void) { self.on = on }
+        let onNotesChanged: () -> Void
+        init(_ f: @escaping () -> Void) { onNotesChanged = f }
     }
 
     /// Dinleyen alma sunucusu (POST /u, GET /m, GET /f, DELETE /x, POST /d). `stop()` ya da `deinit` ile kapanır.
@@ -58,11 +51,11 @@ enum RustShare {
         private var handle: UnsafeMutableRawPointer?
         let port: UInt16
 
-        /// `onEvent` Rust iş parçacıklarından çağrılır. `linkRoot` nil ise eşitleme uç noktaları kapalıdır.
-        init?(recvDir: URL, linkRoot: URL?, onEvent: @escaping (Event) -> Void) {
+        /// `onNotesChanged` Rust iş parçacıklarından çağrılır. `linkRoot` nil ise eşitleme uç noktaları kapalıdır.
+        init?(recvDir: URL, linkRoot: URL?, onNotesChanged: @escaping () -> Void) {
             // Bağlantı iş parçacıkları sunucu kapandıktan sonra da kısa süre geri çağrı yapabilir:
             // kutu bilerek serbest bırakılmaz (başlatma başına birkaç bayt).
-            let box = Unmanaged.passRetained(Box(onEvent))
+            let box = Unmanaged.passRetained(Box(onNotesChanged))
             let ctx = box.toOpaque()
             let rd = Array(recvDir.path.utf8)
             let lr = Array((linkRoot?.path ?? "").utf8)
@@ -70,19 +63,10 @@ enum RustShare {
             let h: UnsafeMutableRawPointer? = rd.withUnsafeBufferPointer { r in
                 lr.withUnsafeBufferPointer { l in
                     plan_qs_server_start(r.baseAddress, r.count, l.baseAddress, l.count, 0,
-                                         { c, kind, t, tn, q, qn in
-                        guard let c else { return }
-                        let b = Unmanaged<Box>.fromOpaque(c).takeUnretainedValue()
-                        func s(_ x: UnsafePointer<UInt8>?, _ n: Int) -> String {
-                            guard let x, n > 0 else { return "" }
-                            return String(decoding: UnsafeBufferPointer(start: x, count: n), as: UTF8.self)
-                        }
-                        switch kind {
-                        case 1: b.on(.receiving(s(t, tn)))
-                        case 2: b.on(.received(s(t, tn), folder: URL(fileURLWithPath: s(q, qn), isDirectory: true)))
-                        case 3: b.on(.failed(s(t, tn)))
-                        default: b.on(.notesChanged)
-                        }
+                                         { c, kind, _, _, _, _ in
+                        // Yalnızca "Link içeriği değişti" (4) olayı kullanılır.
+                        guard kind == 4, let c else { return }
+                        Unmanaged<Box>.fromOpaque(c).takeUnretainedValue().onNotesChanged()
                     }, ctx, &p)
                 }
             }
